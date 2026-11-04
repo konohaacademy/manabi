@@ -249,11 +249,11 @@ function pushCheck() {
       '<button type="button" class="no" onclick="askNo()">今はしない</button>');
     return;
   }
-  // 生徒のIDで入った端末は、本人か保護者かを選んでもらう（保護者には取り組みの知らせ・今日のようすが届く）
+  // 生徒のIDで入った端末は、本人か保護者かを選んでもらう（保護者には毎朝の朝のレポートが届く）
   showAsk('<div class="t">🔔 通知をオンにしてください</div>' +
     '<div class="d">このスマホを使うのはどなたですか？ 押すと「通知を許可しますか？」と出るので「<b>許可</b>」を押してください。<br>' +
     '・<b>生徒本人</b>：新しい課題・今日やること・ランキングなど<br>' +
-    '・<b>保護者の方</b>：課題のチェックや写真を送ったとき・毎晩の「今日のようす」・先生からのひとこと</div>' +
+    '・<b>保護者の方</b>：毎朝の「朝のレポート」（昨日の取り組み・今週の課題ののこり）・先生からのひとこと</div>' +
     '<button type="button" class="go" onclick="askPush(\'student\')">生徒本人です</button>' +
     '<button type="button" class="go p" onclick="askPush(\'parent\')">保護者です</button>' +
     '<button type="button" class="no" onclick="askNo()">今はしない</button>');
