@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>まなびテラスの接続チェック</title>
+<!--
+  まなびのテラスが開かない端末で、どこが止められているかを確かめるページ（2026-11-05・塾長
+  「保護者の見守り（フィルター）で使えない子がいる」）。入口（index.html）とは別のページなので、ほかの子の画面には何も影響しない。
+  ・本体は入口と同じウェブアプリを ?wrap=1 で枠に入れ、中から { jp: 'hello' } が届けば「開ける」。
+    中にはログインのものを何も渡さない（返事をしないので、中はふつうにログイン画面で起動するだけ）。
+  ・ほかの置き場は、そこにある小さい画像が読めるかで見る（フィルターに止められると読めない）。
+  ・結果は「コピー」して塾の LINE に送ってもらう。名前やパスワードは聞かない・送らない。
+  ⚠ 入口の APP を変えたら（新しいIDで deploy したら）下の APP も変える。
+-->
+<style>
+  :root { --bg: #F5F7FB; --card: #fff; --ink: #1F2933; --sub: #5F6B7A; --line: #E3E8EF; --ok: #2B8A3E; --ng: #C92A2A; --wait: #868E96; --acc: #1A237E; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #11151C; --card: #1B212B; --ink: #E7ECF3; --sub: #9AA6B5; --line: #2C3442; --ok: #51CF66; --ng: #FF6B6B; --wait: #868E96; --acc: #8C9EFF; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 20px; margin: 4px 0 4px; }
+  .lead { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .mk { flex: 0 0 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: var(--wait); font-size: 14px; }
+  .mk.ok { background: var(--ok); } .mk.ng { background: var(--ng); }
+  .nm { font-weight: 700; } .hs { color: var(--sub); font-size: 12px; word-break: break-all; }
+  .big { font-size: 17px; font-weight: 800; margin: 0 0 6px; }
+  .big.ok { color: var(--ok); } .big.ng { color: var(--ng); }
+  button { font: inherit; font-weight: 700; color: #fff; background: var(--acc); border: 0; border-radius: 10px; padding: 10px 16px; }
+  button.sub { background: transparent; color: var(--acc); border: 2px solid var(--acc); }
+  textarea { width: 100%; height: 120px; font: 12px/1.5 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink); }
+  ul { margin: 6px 0; padding-left: 20px; } li { margin: 4px 0; }
+  code { font: 13px ui-monospace, Menlo, monospace; background: var(--bg); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+  #probe { position: absolute; left: -9999px; top: 0; width: 320px; height: 480px; border: 0; }
+  details summary { cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>まなびテラスの接続チェック</h1>
+  <p class="lead">まなびテラスが開かないとき、どこが止められているかを調べます。30秒ほどで終わります。名前やパスワードは使いません。</p>
+
+  <div class="card" id="sum"><p class="big" id="sum-t">しらべています…</p><div class="hs" id="sum-s">そのまま待ってください。</div></div>
+
+  <div class="card" id="list"></div>
+
+  <div class="card">
+    <div class="nm" style="margin-bottom:6px">結果を塾へ送る</div>
+    <div class="hs" style="margin-bottom:8px">「コピー」を押して、塾の LINE にそのまま貼って送ってください。</div>
+    <textarea id="out" readonly></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" id="copy">コピー</button><button type="button" class="sub" id="again">もう一度しらべる</button></div>
+  </div>
+
+  <div class="card" id="howto">
+    <details open><summary>保護者の方へ：見守り（フィルター）で止められているとき</summary>
+      <p class="hs" style="margin:8px 0">下の場所を「許可するサイト」に入れてください。<b>×が付いたもの</b>が止められています。ほかのサイトの制限はそのままで大丈夫です。</p>
+      <ul id="allow"></ul>
+      <p class="nm" style="margin:12px 0 2px">iPhone・iPad（スクリーンタイム）</p>
+      <div class="hs">設定 → スクリーンタイム → コンテンツとプライバシーの制限 → App Storeとメディアのコンテンツ（または「コンテンツ制限」）→ Webコンテンツ → 「常に許可」の「Webサイトを追加」に上の場所を1つずつ入れる。</div>
+      <p class="nm" style="margin:12px 0 2px">Android（ファミリーリンク）</p>
+      <div class="hs">ファミリーリンクのアプリ → お子さま → コントロール → Google Chrome とウェブ → サイトの管理 → 承認済み に上の場所を入れる。</div>
+      <p class="nm" style="margin:12px 0 2px">携帯会社・アプリの見守り（あんしんフィルター・i-フィルター など）</p>
+      <div class="hs">保護者の管理画面の「許可するサイト（ホワイトリスト）」に上の場所を入れる。分からないときは、この画面の結果を塾へ送ってください。</div>
+    </details>
+  </div>
+</main>
+<iframe id="probe" title="接続チェック" aria-hidden="true" tabindex="-1"></iframe>
+<script>
+'use strict';
+var APP = 'https://script.google.com/macros/s/AKfycbxf6zCLhxA37h8j6bH7dbJKCdvdZDpEYMCxLGI_uE8UwHg_JSR0yne5YPBRUfNXuSB8bw/exec';
+var GAS_ORIGIN = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/;
+
+// 調べるもの。need＝無いと開かない／part＝その機能だけ使えない
+var CHECKS = [
+  { id: 'app',   name: 'まなびテラスの本体', need: true, allow: ['script.google.com', 'script.googleusercontent.com', 'googleusercontent.com'], how: 'frame' },
+  { id: 'entry', name: '入口のページ', need: true, allow: ['konohaacademy.github.io'], how: 'img', url: 'https://konohaacademy.github.io/manabi/icon-192.png' },
+  { id: 'gas',   name: 'Google のウェブアプリ', need: true, allow: ['script.google.com'], how: 'img', url: 'https://script.google.com/favicon.ico' },
+  { id: 'gst',   name: 'Google の部品', need: true, allow: ['www.gstatic.com', 'ssl.gstatic.com'], how: 'img', url: 'https://ssl.gstatic.com/docs/script/images/favicon.ico' },
+  { id: 'drive', name: '写真・PDF（Google ドライブ）', need: false, allow: ['drive.google.com'], how: 'img', url: 'https://drive.google.com/favicon.ico' },
+  { id: 'lh3',   name: '写真の小さい絵', need: false, allow: ['lh3.googleusercontent.com'], how: 'img', url: 'https://lh3.googleusercontent.com/favicon.ico' },
+  { id: 'docs',  name: '単元テスト（Google フォーム）', need: false, allow: ['docs.google.com'], how: 'img', url: 'https://docs.google.com/favicon.ico' },
+  { id: 'yt',    name: '解説動画（YouTube）', need: false, allow: ['www.youtube.com', 'i.ytimg.com'], how: 'img', url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg' },
+  { id: 'push',  name: '通知', need: false, allow: ['manabi-push.konohablog508.workers.dev'], how: 'fetch', url: 'https://manabi-push.konohablog508.workers.dev/' }
+];
+var res = {}, t0 = 0, run = 0;
+
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function paint() {
+  el('list').innerHTML = CHECKS.map(function (c) {
+    var r = res[c.id], cls = r ? (r.ok ? 'ok' : 'ng') : '', mk = r ? (r.ok ? '○' : '×') : '…';
+    var note = r ? (r.ok ? 'つながりました' + (r.ms != null ? '（' + (r.ms / 1000).toFixed(1) + '秒）' : '') : (r.why || 'つながりません')) : 'しらべています';
+    return '<div class="row"><div class="mk ' + cls + '">' + mk + '</div><div><div class="nm">' + esc(c.name) +
+      (c.need ? '' : '<span class="hs">（なくても開ける）</span>') + '</div><div class="hs">' + esc(note) + '　' + esc(c.allow[0]) + '</div></div></div>';
+  }).join('');
+  var done = CHECKS.every(function (c) { return res[c.id]; });
+  var ng = CHECKS.filter(function (c) { return res[c.id] && !res[c.id].ok; });
+  var needNg = ng.filter(function (c) { return c.need; });
+  if (!done) { el('sum-t').className = 'big'; el('sum-t').textContent = 'しらべています…'; }
+  else if (!ng.length) { el('sum-t').className = 'big ok'; el('sum-t').textContent = 'ぜんぶ つながりました'; el('sum-s').textContent = 'この端末とこの開き方なら、まなびテラスは使えるはずです。開けないときは、結果を塾へ送ってください。'; }
+  else if (needNg.length) { el('sum-t').className = 'big ng'; el('sum-t').textContent = 'まなびテラスが止められています'; el('sum-s').textContent = '×の場所を、見守り（フィルター）の「許可するサイト」に入れると開けるようになります（下の「保護者の方へ」）。'; }
+  else { el('sum-t').className = 'big ng'; el('sum-t').textContent = '一部の機能が止められています'; el('sum-s').textContent = 'まなびテラスは開けますが、×の機能が使えません。使いたいときは×の場所を許可してください。'; }
+  var allow = [];
+  (ng.length ? ng : CHECKS).forEach(function (c) { c.allow.forEach(function (a) { if (allow.indexOf(a) < 0) allow.push(a); }); });
+  el('allow').innerHTML = allow.map(function (a) { return '<li><code>https://' + esc(a) + '</code></li>'; }).join('');
+  el('out').value = report(done);
+}
+
+function report(done) {
+  var ua = navigator.userAgent || '';
+  var lines = ['【まなびテラス接続チェック】' + new Date().toLocaleString('ja-JP')];
+  CHECKS.forEach(function (c) { var r = res[c.id]; lines.push((r ? (r.ok ? '○ ' : '× ') : '… ') + c.name + (r && r.why && !r.ok ? '（' + r.why + '）' : '')); });
+  var st = !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+  lines.push('開き方: ' + (/Line\//i.test(ua) ? 'LINEの中' : st ? 'ホーム画面のアイコン' : 'ブラウザ') + (done ? '' : '（しらべている途中）'));
+  lines.push('端末: ' + ua);
+  return lines.join('\n');
+}
+
+function finish(c, ok, why, my) {
+  if (my !== run || res[c.id]) return;
+  res[c.id] = { ok: ok, why: why || '', ms: ok ? Date.now() - t0 : null };
+  paint();
+}
+
+function probeImg(c, my) {
+  var img = new Image(), timer = setTimeout(function () { finish(c, false, '時間切れ', my); }, 15000);
+  img.onload = function () { clearTimeout(timer); finish(c, true, '', my); };
+  img.onerror = function () { clearTimeout(timer); finish(c, false, '読めません', my); };
+  img.src = c.url + (c.url.indexOf('?') < 0 ? '?' : '&') + 'chk=' + Date.now();
+}
+
+function probeFetch(c, my) {
+  var timer = setTimeout(function () { finish(c, false, '時間切れ', my); }, 15000);
+  try {
+    fetch(c.url, { mode: 'no-cors', cache: 'no-store' }).then(function () { clearTimeout(timer); finish(c, true, '', my); },
+      function () { clearTimeout(timer); finish(c, false, '読めません', my); });
+  } catch (e) { clearTimeout(timer); finish(c, false, '読めません', my); }
+}
+
+// 本体：入口と同じように枠に入れ、中から hello が届けば開けている（ログインのものは何も渡さない）
+var appCheck = null;
+window.addEventListener('message', function (e) {
+  if (!GAS_ORIGIN.test(e.origin)) return;
+  var d = e.data || {};
+  if (d.jp === 'hello' && appCheck) finish(appCheck.c, true, '', appCheck.my);
+});
+function probeFrame(c, my) {
+  appCheck = { c: c, my: my };
+  setTimeout(function () { finish(c, false, '30秒たっても開きません', my); }, 30000);
+  el('probe').src = APP + '?wrap=1&chk=' + Date.now();
+}
+
+function start() {
+  run++; res = {}; t0 = Date.now(); paint();
+  var my = run;
+  CHECKS.forEach(function (c) {
+    if (c.how === 'frame') probeFrame(c, my);
+    else if (c.how === 'fetch') probeFetch(c, my);
+    else probeImg(c, my);
+  });
+}
+
+el('copy').onclick = function () {
+  var t = el('out'); t.focus(); t.select();
+  var ok = false;
+  try { if (navigator.clipboard) { navigator.clipboard.writeText(t.value); ok = true; } } catch (e) {}
+  try { if (!ok) ok = document.execCommand('copy'); } catch (e) {}
+  this.textContent = 'コピーしました';
+  var b = this; setTimeout(function () { b.textContent = 'コピー'; }, 2000);
+};
+el('again').onclick = start;
+start();
+</script>
+</body>
+</html>
