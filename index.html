@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <!--
   まなびのテラス（juken-plan の生徒の画面）の入口。2026-10-14。
 
@@ -161,9 +163,14 @@ function put(k, v) {
 function del(k) { var s = ls(); if (s) try { s.removeItem(NS + k); } catch (e) {} }
 
 window.addEventListener('message', function (e) {
-  if (!GAS_ORIGIN.test(e.origin)) return;
-  try { if (!e.source || e.source.top !== window) return; } catch (x) { return; }
+  // 受けるのは、この枠に入れた画面（app.html）か、逃げ道の Google の枠からだけ
+  if (e.origin === location.origin) { if (e.source !== frame.contentWindow) return; }
+  else {
+    if (!GAS_ORIGIN.test(e.origin)) return;
+    try { if (!e.source || e.source.top !== window) return; } catch (x) { return; }
+  }
   var d = e.data || {};
+  if (d.jp === 'apiDown') { toGas(); return; }
   if (d.jp === 'hello') {
     hello = true;
     document.getElementById('slow').style.display = 'none';
@@ -469,14 +476,35 @@ function prClose() {
 }
 prEl('pr-x').onclick = function () { prQuit(false); };
 
-frame.src = APP + '?wrap=1';
+// ── どちらの画面を開くか（2026-12-24）──────────────────
+//  ふだんは app.html（この塾のページに置いた画面。端末に残っているので待たずに開く。juken-plan/tools/build_app.js が作る）。
+//  中身だけを受験プラン（APP）から取る。保存はこのページと同じ場所（mt:…）なので、前のログインがそのまま使える。
+//  受験プランに直接つながらない端末だけ、これまでどおり Google の枠で開く（1時間だけ。そのあとまた試す）。
+function useGas() { return Number(uiGet('gas') || 0) > Date.now(); }
+function openApp(again) { frame.src = useGas() ? APP + '?wrap=1' + (again ? '&r=' + Date.now() : '') : 'app.html'; }
+function toGas() {
+  if (useGas()) return;
+  uiSet('gas', String(Date.now() + 3600000));
+  hello = false;
+  openApp(true);
+}
+openApp(false);
+// 新しい画面が届いていたら、しばらく離れて戻ってきたときに入れ替える（操作の途中では替えない）
+var newer = false, hiddenAt = 0;
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.mt === 'newer') newer = true; });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  if (!newer || pr || Date.now() - hiddenAt < 10 * 60000) return;
+  newer = false;
+  location.reload();
+});
 // ⚠ 直接ひらく道（?direct=1）は、入口へ戻す案内を出さない。以前は20秒で「こちらから開いて」を出しており、
 //   押した人がそのページをホーム画面に追加すると、通知の届かない古い入口になった（2026-10-19）。
 //   まずは読み込み直しを出し、直接ひらく道は45秒たってから小さく出す。
 document.getElementById('direct').href = APP + '?direct=1';
 document.getElementById('reload').onclick = function () {
   document.getElementById('slow').style.display = 'none';
-  frame.src = APP + '?wrap=1&r=' + Date.now();
+  if (useGas()) openApp(true); else { frame.src = 'app.html?r=' + Date.now(); }
   slowTimers();
 };
 function slowTimers() {
