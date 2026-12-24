@@ -20,7 +20,7 @@ var JP_LOCAL = true, jpStore = (function () {
 })();
 var google = { script: { run: (function () {
   var API = 'https://script.google.com/macros/s/AKfycbxf6zCLhxA37h8j6bH7dbJKCdvdZDpEYMCxLGI_uE8UwHg_JSR0yne5YPBRUfNXuSB8bw/exec', okOnce = false, bad = 0;
-  var READ = /^(data|multi|taskSig|quizWeek|cards|quizNext|seiseki|koko|klibForYou|minna|minnaRank|quiz|videos|reports|kakomonJh|teenDex|goal|qaHome|adminHome|adminPulse|karteList|karte|photoList|clientArt|photoPower)$/;
+  var READ = /^(data|multi|taskSig|quizWeek|cards|quizNext|seiseki|koko|klibForYou|minna|minnaRank|quiz|videos|reports|kakomonJh|teenDex|goalMap|qaHome|quizCheck|kids|qaShared|klibReport|adminHome|adminPulse|karteList|karte|photoList|clientArt|photoPower)$/;
   function once(body, act) {
     var o = { method: 'POST', body: body, credentials: 'omit', redirect: 'follow' };
     if (act === 'perf' && body.length < 50000) o.keepalive = true;
@@ -1818,7 +1818,12 @@ if (!lcOn() || !v) return;
 try {
 var str = JSON.stringify({ at: Date.now(), v: v });
 if (str.length > 1500000) return;
-jpStore.setItem(LC_PREFIX + lcWho() + ':' + name, str);
+var key = LC_PREFIX + lcWho() + ':' + name;
+try { jpStore.setItem(key, str); }
+catch (full) {
+['quiz', 'videos', 'tdex'].forEach(function (n) { if (n !== name) jpStore.removeItem(LC_PREFIX + lcWho() + ':' + n); });
+jpStore.setItem(key, str);
+}
 } catch (e) { lcClear(); }
 }
 function lcClear() {
@@ -2362,10 +2367,14 @@ if ((!state.kfy || state.stale.kfy) && d.stage === '高校') g2.push(function (n
 if (lcNeed('seiseki') && d.stage !== '小学') g2.push(loadSeiseki);
 if (d.stage === '中学' && d.hasKakomonJh && lcNeed('koko')) g2.push(loadKoko);
 if (lcNeed('minna')) g2.push(loadMinna);
-['quiz', 'videos', 'reports', 'kakomonJh'].forEach(function (n) {
-if (state.stale[n]) g3.push({ quiz: loadQuiz, videos: loadVideos, reports: loadReports, kakomonJh: loadKakomonJh }[n]);
+var g4 = [], pf = { quiz: loadQuiz, tdex: loadTdex, qa: loadQa, videos: loadVideos, reports: loadReports, kakomonJh: loadKakomonJh, minnaRank: loadMinnaRank, goal: loadGoal };
+Object.keys(pf).forEach(function (n) {
+if (d.stage === '小学' && /^(quiz|tdex|qa|videos|kakomonJh|goal)$/.test(n)) return;
+if (n === 'kakomonJh' && !d.hasKakomonJh || n === 'goal' && !d.goalPlan) return;
+if (!lcOn() ? !state.stale[n] : (!lcNeed(n) || lcGet(n, 3600000))) return;
+(/^(quiz|tdex|qa|videos)$/.test(n) ? g3 : g4).push(pf[n]);
 });
-[g1, g2, g3].forEach(function (g) { if (g.length) jobs.push(function (next) { callTogether(g, next); }); });
+[g1, g2, g3, g4].forEach(function (g) { if (g.length) jobs.push(function (next) { callTogether(g, next); }); });
 if (!jobs.length) { perfFlush(); qtCheck(true); return; }
 prefetching = true;
 prefetchWho = whoNow();
