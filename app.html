@@ -11463,6 +11463,19 @@ color:var(--er-ink); font-size:15px; line-height:1.7; }
 .er-doc a { color:var(--er-acc2); }
 .er-foot { font-size:12px; color:var(--er-sub); text-align:center; margin:6px 0 0; }
 .er-err { background:#fff; border:1px solid var(--er-line); border-radius:14px; padding:30px 16px; text-align:center; color:var(--er-sub); }
+.er-qt { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+.er-qt button { font:inherit; font-size:13px; min-height:38px; border:1px solid #cbd5e1; background:#fff; color:var(--er-ink); border-radius:99px; padding:4px 13px; cursor:pointer; }
+.er-qt button.er-on { background:var(--er-acc); border-color:var(--er-acc); color:#fff; font-weight:700; }
+.er-qs { position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid var(--er-line); padding:8px 0; margin:0 0 10px; font-size:13px; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.er-qs button { font:inherit; font-size:12px; border:0; background:none; color:var(--er-acc2); text-decoration:underline; cursor:pointer; padding:6px 0; }
+.er-q { border:1px solid var(--er-line); border-radius:12px; padding:12px; margin:0 0 10px; }
+.er-qm { font-size:12px; color:var(--er-sub); margin:0 0 4px; } .er-qm b { color:var(--er-acc); font-size:14px; margin-right:6px; }
+.er-q img { max-width:100%; }
+.er-q .er-o { display:block; width:100%; text-align:left; font:inherit; min-height:44px; margin:6px 0 0; padding:8px 12px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; color:var(--er-ink); cursor:pointer; }
+.er-q .er-o:disabled { cursor:default; color:var(--er-ink); opacity:1; }
+.er-q .er-o.er-good { background:#dcfce7; border-color:#16a34a; font-weight:700; } .er-q .er-o.er-ng { background:#fee2e2; border-color:#dc2626; }
+.er-qa { margin:10px 0 0; padding:10px 12px; background:var(--er-soft); border-radius:10px; font-size:13.5px; }
+.er-qa .er-qv { font-weight:800; font-size:15px; }
 @media (max-width:560px) { .er-doc { font-size:14px; } .er-hero h1 { font-size:19px; } .er-sec { padding:14px 12px; } }
 @media print { .er-sec, .er-lead { break-inside:avoid; } .er-hero { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
 </style>
@@ -11571,6 +11584,56 @@ return '<div class="er-chart">' + (b.title ? '<div class="er-ct">' + ink(b.title
 (b.sub ? '<div class="er-cs">' + ink(b.sub) + '</div>' : '') + '<div class="er-sw">' + body + '</div></div>' +
 (b.cap ? '<div class="er-cap">' + ink(b.cap) + '</div>' : '');
 }
+var QZ = {}, qzN = 0;
+function qzShown(z) { return z.b.items.filter(function (i) { return (!z.g || i.g === z.g) && (!z.k || i.kind === z.k); }); }
+function qzCard(id, z, it) {
+var my = z.ans[it.n], done = my !== undefined, good = done && it.o[my] === it.a;
+var h = '<div class="er-q" id="' + id + '-' + it.n + '"><div class="er-qm"><b>' + it.n + '</b>' + esc(it.kind) + '</div>' +
+(it.ctx ? '<p>' + ink(it.ctx) + '</p>' : '') + '<div>' + ink(it.q) + '</div>' + (it.img ? '<img src="' + esc(it.img) + '" alt="問題の図">' : '');
+h += it.o.map(function (o, i) {
+return '<button type="button" class="er-o' + (done && o === it.a ? ' er-good' : done && i === my ? ' er-ng' : '') + '"' + (done ? ' disabled' : '') +
+' onclick="erQz(\'pick\',\'' + id + '\',' + it.n + ',' + i + ')">' + ink(o) + '</button>';
+}).join('');
+if (done) h += '<div class="er-qa"><div class="er-qv">' + (good ? '○ 正解！' : '× 正解は ' + ink(it.a)) + '</div><p>前に選んだ答え：' + esc((it.mine || []).join('、') || '空欄') +
+'<br>これまで：' + (it.h || []).map(function (x) { return esc(x[0]) + (x[1] ? '○' : '×'); }).join('　') + '<br><small>' + esc(it.unit) + ' 問' + it.no + '</small></p>' + ink(it.ex) + '</div>';
+return h + '</div>';
+}
+function qzScore(id, z) {
+var l = qzShown(z), d = 0, g = 0;
+l.forEach(function (i) { if (z.ans[i.n] !== undefined) { d++; if (i.o[z.ans[i.n]] === i.a) g++; } });
+return '<span>' + l.length + '問中 ' + d + '問といた　○ ' + g + '問</span>' + (d ? '<button type="button" onclick="erQz(\'reset\',\'' + id + '\')">もう一度とく</button>' : '');
+}
+function qzInner(id) {
+var z = QZ[id], kinds = [];
+z.b.items.forEach(function (i) { if ((!z.g || i.g === z.g) && kinds.indexOf(i.kind) < 0) kinds.push(i.kind); });
+var btn = function (f, v, lab, on) { return '<button type="button" class="' + (on ? 'er-on' : '') + '" onclick="erQz(\'' + f + '\',\'' + id + '\',' + v + ')">' + esc(lab) + '</button>'; };
+var h = '<div class="er-qt">' + z.b.groups.map(function (g, i) {
+return btn('g', i, g[1] + ' ' + z.b.items.filter(function (x) { return x.g === g[0]; }).length + '問', z.g === g[0]);
+}).join('') + btn('g', -1, 'ぜんぶ ' + z.b.items.length + '問', !z.g) + '</div>';
+h += '<div class="er-qt">' + btn('k', -1, 'すべての種類', !z.k) + kinds.map(function (k) { return btn('k', z.kinds.indexOf(k), k, z.k === k); }).join('') + '</div>';
+return h + '<div class="er-qs" id="' + id + '-s">' + qzScore(id, z) + '</div>' + qzShown(z).map(function (i) { return qzCard(id, z, i); }).join('');
+}
+function quiz(b) {
+var id = 'er-qz' + (++qzN), kinds = [];
+b.items.forEach(function (i) { if (kinds.indexOf(i.kind) < 0) kinds.push(i.kind); });
+QZ[id] = { b: b, kinds: kinds, g: b.groups.length ? b.groups[0][0] : '', k: '', ans: {} };
+return '<div id="' + id + '">' + qzInner(id) + '</div>';
+}
+window.erQz = function (f, id, n, i) {
+var z = QZ[id]; if (!z) return;
+if (f === 'pick') {
+if (z.ans[n] !== undefined) return;
+z.ans[n] = i;
+var it = z.b.items.filter(function (x) { return x.n === n; })[0];
+document.getElementById(id + '-' + n).outerHTML = qzCard(id, z, it);
+document.getElementById(id + '-s').innerHTML = qzScore(id, z);
+return;
+}
+if (f === 'g') { z.g = n < 0 ? '' : z.b.groups[n][0]; z.k = ''; }
+if (f === 'k') z.k = n < 0 ? '' : z.kinds[n];
+if (f === 'reset') qzShown(z).forEach(function (x) { delete z.ans[x.n]; });
+document.getElementById(id).innerHTML = qzInner(id);
+};
 function block(b) {
 if (!b) return '';
 if (typeof b === 'string') return '<p>' + ink(b) + '</p>';
@@ -11581,6 +11644,7 @@ case 'list': return '<' + (b.ordered ? 'ol' : 'ul') + '>' + (b.items || []).map(
 case 'table': return table(b);
 case 'formula': return formula(b);
 case 'chart': return chart(b);
+case 'quiz': return quiz(b);
 default: return '';
 }
 }
