@@ -16,7 +16,7 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-var V = 'manabi-1';
+var V = 'manabi-2';
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url), base = new URL(self.registration.scope);
   if (e.request.method !== 'GET' || u.origin !== base.origin) return;

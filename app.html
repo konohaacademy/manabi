@@ -9487,7 +9487,9 @@ if (d.jp === 'push') jpOnPush(d.sub, d.role, d.fresh);
 else if (d.jp === 'go') jpGo(d);
 else if (d.jp === 'pianoRecDone' || d.jp === 'pianoRecCancel' || d.jp === 'pianoRecErr') pnRecReply(d);
 });
-setTimeout(function () { jpBridge(jpBoot); }, 0);
+function jpStart() { jpBridge(jpBoot); }
+if (typeof document.readyState === 'string' && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', jpStart);
+else setTimeout(jpStart, 0);
 function jpBoot() {
 devMarkInit();
 try {
