@@ -20,7 +20,7 @@ var JP_LOCAL = true, jpStore = (function () {
 })();
 var google = { script: { run: (function () {
   var API = 'https://script.google.com/macros/s/AKfycbxf6zCLhxA37h8j6bH7dbJKCdvdZDpEYMCxLGI_uE8UwHg_JSR0yne5YPBRUfNXuSB8bw/exec', okOnce = false, bad = 0;
-  var READ = /^(data|multi|taskSig|quizWeek|cards|quizNext|seiseki|koko|klibForYou|minna|minnaRank|quiz|videos|reports|kakomonJh|teenDex|goalMap|qaHome|quizCheck|kids|qaShared|klibReport|adminHome|adminPulse|karteList|karte|photoList|clientArt|photoPower)$/;
+  var READ = /^(data|multi|taskSig|quizWeek|cards|quizNext|timer|seiseki|koko|klibForYou|minna|minnaRank|quiz|videos|reports|kakomonJh|teenDex|goalMap|qaHome|quizCheck|kids|qaShared|klibReport|adminHome|adminPulse|karteList|karte|photoList|clientArt|photoPower)$/;
   function once(body, act) {
     var o = { method: 'POST', body: body, credentials: 'omit', redirect: 'follow' };
     if (act === 'perf' && body.length < 50000) o.keepalive = true;
@@ -2071,6 +2071,7 @@ if (typeof kk === 'object' && kk) { kk.detail = null; kk.mode = 'pick'; kk.q = [
 if (typeof kkOpen === 'object') { kkOpen = {}; kkRecs = {}; kkPhLists = []; kkPhNote = {}; kkPhBusy = false; kkAiEdit = {}; kkAiBusy = {}; kkHistList = []; }
 if (typeof kr !== 'undefined') kr = null;
 if (typeof kp === 'object' && kp) pnReset();
+if (typeof plusReset === 'function') plusReset();
 prefetching = false;
 }
 function whoNow() { return tokenWho(state.token) + '\t' + state.as; }
@@ -2364,6 +2365,7 @@ var jobs = [], g1 = [], g2 = [], g3 = [];
 if (qtNeed()) g1.push(loadQWeek);
 if ((!state.cards || state.stale.cards) && d.stage !== '小学') g1.push(function (next) { loadCards(next); });
 if (lcNeed('quizNext') && d.stage !== '小学') g1.push(loadQuizNext);
+if (window.tmLoad && d.stage !== '小学' && Date.now() - tm.at > 60000) g2.push(tmLoad);
 if ((!state.kfy || state.stale.kfy) && d.stage === '高校') g2.push(function (next) { loadKfy(next); });
 if (lcNeed('seiseki') && d.stage !== '小学') g2.push(loadSeiseki);
 if (d.stage === '中学' && d.hasKakomonJh && lcNeed('koko')) g2.push(loadKoko);
@@ -2547,8 +2549,8 @@ var d = state.data;
 var wkKind = d.weekDate === d.thisWeek ? 'now' : d.weekDate === d.nextWeek ? 'next' : 'past';
 var wkR = d.weekDate ? weekLongRange(d.weekDate, wkEndOf(d, d.weekDate)) : '';
 var h = weekBanner(wkName(d, d.weekDate), wkR, wkKind) + tnoteCard() +
-(wkKind === 'now' ? tzcEntry('top') : '') + wkNavCard();
-if (wkKind === 'now') h += tzcEntry('below');
+(wkKind === 'now' ? plusUI('td10Entry', 'top') : '') + wkNavCard();
+if (wkKind === 'now') h += tzcEntry('below') + plusUI('tmCard');
 if (wkKind === 'now' && d.stage === '高校') h += kfyWeekCard();
 if (d.exams.length) {
 h += '<h2>試験まで</h2><div class="card">';
@@ -2725,10 +2727,10 @@ var qDone = qw.filter(function (x) { return x.done; }).length;
 var wkK = jhWeekKind(jh), wkR = weekLongRange(jh.tab);
 h += weekBanner(wkK.name, wkR, wkK.kind);
 h += tnoteCard();
-if (wkK.kind === 'now') h += tzcEntry('top');
+if (wkK.kind === 'now') h += plusUI('td10Entry', 'top');
 h += jhNavCard(rows, doneN, tk, un, ahead, qw);
 h += jhLeftoverCard(jh);
-if (wkK.kind === 'now') h += tzcEntry('below');
+if (wkK.kind === 'now') h += tzcEntry('below') + plusUI('tmCard');
 var allN = rows.length + qw.length, allDone = doneN + qDone;
 h += jhStepHead(1, wkK.kind === 'now' ? '今週やること' : wkK.name + 'やること',
 allN ? (allDone >= allN ? 'おわり ✓' : 'のこり ' + (allN - allDone) + '件') : '',
@@ -2983,7 +2985,7 @@ var ahead = !!(jh.tab && jh.thisWeek !== undefined && jh.tab > (jh.thisWeek || '
 var wkK = jhWeekKind(jh), wkR = weekLongRange(jh.tab);
 var h = weekBanner(wkK.name, wkR, wkK.kind);
 h += tnoteCard();
-if (wkK.kind === 'now') h += tzcEntry('top');
+if (wkK.kind === 'now') h += plusUI('td10Entry', 'top');
 h += '<div class="card nav">' + jhWeekStrip(jh.tab, d.today, wkStripTests(d));
 if (all.length) {
 h += '<div class="nav-prog"><span>' + (ahead ? '来週' : '今週') + 'の受験対策' + (rv.length ? '・復習' : '') + '</span><b>' + dn + ' / ' + all.length + '</b>' +
@@ -3007,7 +3009,7 @@ h += '<div class="nav-next quiz" onclick="jhGo(\'' + (rv.length ? 'jhsub-' + JH_
 h += '<div class="nav-next done"><div class="nav-k">🎉 ' + (ahead ? '来週' : '今週') + 'の受験対策課題' + (rv.length ? 'と土日の復習' : '') + 'はぜんぶ終わりました</div></div>';
 }
 h += '</div>';
-if (wkK.kind === 'now') h += tzcEntry('below');
+if (wkK.kind === 'now') h += tzcEntry('below') + plusUI('tmCard');
 h += jhStepHead(1, wkK.kind === 'now' ? '今週やること' : wkK.name + 'やること',
 all.length ? (dn >= all.length ? 'おわり ✓' : 'のこり ' + (all.length - dn) + '件') : '',
 all.length > 0 && dn >= all.length);
@@ -3711,6 +3713,7 @@ return '<div class="advice"><b>' + esc(t.advice.phase) + '</b>' + esc(t.advice.t
 function teikiCard(t, unit) {
 var h = '<div class="card" id="tst-' + esc(t.id) + '">' + teikiHead(t, unit);
 h += teikiAdvice(t);
+h += plusUI('tplHtml', t);
 if (t.memo) h += '<div class="jh-section">' + esc(t.memo) + '</div>';
 (t.ranges || []).forEach(function (r) {
 h += '<div class="jh-row" style="cursor:default"><div class="jh-top">' +
@@ -4073,6 +4076,7 @@ var col = function (r) {
 return r === null ? 'var(--sub)' : r >= 70 ? 'var(--ok)' : r >= 55 ? 'var(--warn)' : 'var(--danger)';
 };
 var h = top;
+h += secBox('kj-sim', '🎯 あと何点シミュレーター', 'どこを伸ばせば届く？', plusUI('simHtml', k), true);
 if (k.radar && k.radar.mode) {
 h += secBox('kj-radar', '5教科のバランス', '直近3回の平均', skRadarSvg(k.radar), true);
 }
@@ -5121,7 +5125,7 @@ return '<a class="report-item" href="' + esc(x.url) + '" target="_blank" rel="no
 function tabQuiz() {
 const q = state.quiz;
 if (!q) return skel();
-const head = quizTodoCard() + quizWeakHtml(q.weak) + quizSeriesHtml(q.series) + paperHtml(q.paper) + quizAssignHtml() + quizWeekHtml();
+const head = quizTodoCard() + quizWeakHtml(q.weak) + quizSeriesHtml(q.series) + paperHtml(q.paper) + quizAssignHtml() + quizWeekHtml() + plusUI('mapHtml');
 const list = quizTestListHtml(q.tests);
 if (q.note) return head + list + '<div class="empty"><div style="white-space:pre-wrap">' + esc(q.note) + '</div></div>';
 if (!q.count) return head + list + '<div class="empty"><div>まだ記録がありません。</div></div>';
@@ -5468,6 +5472,11 @@ if (activeTab === 'week') render();
 }
 if (done) done();
 }, function () { if (done) done(); });
+}
+function plusUI(name, a) {
+var f = window[name];
+if (typeof f !== 'function') return '';
+try { return f(a) || ''; } catch (e) { console.error(name, e); return ''; }
 }
 function tzcTicketLine(c, short) {
 if (!c || c.viewer || !c.ticketPer) return '';
@@ -9993,6 +10002,343 @@ toast('添削ずみにしました');
 tk.list = null; tk.detail = null; tk.bundle = null; tk.home = null;
 loadTensaku();
 });
+}
+</script>
+<style>
+.pl-card { padding: 14px; }
+.pl-ttl { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.pl-ttl small { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--sub); }
+.pl-note { font-size: 12px; color: var(--sub); line-height: 1.7; margin-top: 6px; }
+.pl-btn { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 12px; border: 0; border-radius: 10px; font-size: 15px;
+font-weight: 800; background: var(--accent); color: #fff; text-align: center; text-decoration: none; cursor: pointer; font-family: inherit; }
+.pl-btn.sub { background: #fff; color: var(--accent); border: 1px solid var(--line); }
+.pl-btn.go { background: #EA580C; }
+.pl-step { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.pl-step:first-of-type { margin-top: 10px; }
+.pl-step .no { flex: 0 0 26px; height: 26px; border-radius: 50%; background: #EEF0FA; color: var(--accent); font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+.pl-step.done .no { background: var(--ok); color: #fff; }
+.pl-step .tx { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.pl-step .tx small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
+.pl-step.done .tx { color: var(--sub); }
+.pl-step .do { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 9px 14px; font-size: 13px; font-weight: 800; background: #EA580C; color: #fff; text-decoration: none; cursor: pointer; font-family: inherit; }
+.pl-step .do.ok { background: #fff; color: var(--ok); border: 1px solid var(--line); }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pl-chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; font-family: inherit; }
+.pl-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tm-clock { font-size: 44px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 8px 0 0; }
+.tm-bars { display: flex; align-items: flex-end; gap: 6px; height: 84px; margin-top: 12px; }
+.tm-bars div { flex: 1 1 0; text-align: center; font-size: 11px; color: var(--sub); }
+.tm-bars i { display: block; background: #90A4E8; border-radius: 4px 4px 0 0; margin: 2px auto 3px; width: 70%; }
+.tm-bars .now i { background: var(--accent); }
+.sim-top { display: flex; align-items: flex-end; gap: 12px; margin-top: 8px; }
+.sim-top .big { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.sim-top .big small { font-size: 15px; color: var(--sub); }
+.sim-top .rt { font-size: 14px; font-weight: 800; line-height: 1.5; }
+.sim-track { position: relative; height: 14px; border-radius: 7px; background: #E9ECF2; margin: 12px 0 4px; overflow: hidden; }
+.sim-track i { position: absolute; left: 0; top: 0; bottom: 0; background: #7C8FD6; }
+.sim-track b { position: absolute; top: 0; bottom: 0; background: #F59E0B; }
+.sim-track u { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--danger); }
+.sim-goal { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin-top: 8px; }
+.sim-goal button { width: 40px; height: 36px; border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 16px; font-weight: 800; color: var(--accent); cursor: pointer; }
+.sim-f { padding: 11px 0; border-top: 1px solid var(--line); }
+.sim-f .nm { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sim-f .nm em { margin-left: auto; font-style: normal; font-size: 13px; color: var(--sub); white-space: nowrap; }
+.sim-f .redo { font-size: 12px; color: var(--sub); line-height: 1.7; margin-top: 6px; }
+.tpl-day { font-size: 13px; font-weight: 800; padding: 10px 0 2px; }
+.tpl-it { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.55; cursor: pointer; }
+.tpl-it .ck { flex: 0 0 24px; height: 24px; border: 2px solid #B8BFCC; border-radius: 7px; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.tpl-it.done .ck { background: var(--ok); border-color: var(--ok); }
+.tpl-it.done .lb { color: var(--sub); text-decoration: line-through; }
+.tpl-it .lb { flex: 1 1 auto; min-width: 0; }
+.map-sub { font-size: 13px; font-weight: 800; margin: 14px 0 6px; display: flex; gap: 8px; align-items: center; }
+.map-g { display: flex; flex-wrap: wrap; gap: 5px; }
+.map-c { border: 1px solid transparent; border-radius: 8px; padding: 7px 9px; font-size: 12px; font-weight: 700; line-height: 1.35; text-align: left; cursor: pointer; font-family: inherit; color: var(--text); }
+.map-c.g { background: #CDEBD6; border-color: #8CCB9F; } .map-c.y { background: #FFE9B0; border-color: #EBC25A; }
+.map-c.r { background: #FFD3CE; border-color: #EE9A90; } .map-c.w { background: #EEF0F4; border-color: #D5DAE3; }
+.map-lg { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; font-size: 12px; color: var(--sub); }
+.map-c.n { background: #fff; border: 1px dashed #C3C9D4; color: var(--sub); font-weight: 400; }
+.pl-lb { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,40,.55); display: flex; align-items: flex-end; justify-content: center; }
+.pl-sheet { background: #fff; width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; box-sizing: border-box; }
+</style>
+<script>
+function plusReset() {
+tm.data = null; tm.at = 0; tm.busy = false; tm.pick = ''; clearInterval(tm.h); tm.h = null;
+sim.add = {}; sim.goal = null; sim.open = '';
+plSheetClose();
+}
+function plKey(k) { return 'jp:' + k + ':' + (typeof tokenWho === 'function' ? tokenWho(state.token) + (state.as || '') : ''); }
+function plGet(k) { try { return JSON.parse(jpStore.getItem(plKey(k)) || 'null'); } catch (e) { return null; } }
+function plPut(k, v) { try { if (v === null) jpStore.removeItem(plKey(k)); else jpStore.setItem(plKey(k), JSON.stringify(v)); } catch (e) {} }
+function plSheet(html) {
+plSheetClose();
+var el = document.createElement('div');
+el.id = 'pl-lb'; el.className = 'pl-lb';
+el.onclick = function (e) { if (e.target === el) plSheetClose(); };
+el.innerHTML = '<div class="pl-sheet">' + html + '<button class="pl-btn sub" onclick="plSheetClose()">とじる</button></div>';
+document.body.appendChild(el);
+}
+function plSheetClose() { var el = document.getElementById('pl-lb'); if (el && el.parentNode) el.parentNode.removeChild(el); }
+function td10Cands() {
+var d = state.data, out = [];
+var t = d.teiki && d.teiki.next;
+if (t && t.plan && t.plan.days[0]) {
+t.plan.days[0].items.forEach(function (x) { out.push({ k: 'plan', id: t.id + '|' + x.key, sub: x.subject, label: x.label, why: t.name + 'まで あと' + t.days + '日', url: x.url, done: x.done }); });
+}
+if (state.qweek && state.qweek.week === qtWeekKey()) (state.qweek.items || []).forEach(function (x) {
+if (x.url) out.push({ k: 'quiz', id: x.unit, sub: x.subject, label: x.unit, why: '今週の単元テスト', url: x.url, qt: x.unit, done: x.done });
+});
+var n = state.quizNext && (state.quizNext.next || [])[0];
+if (n && n.url) out.push({ k: 'next', id: n.unit, sub: n.subject, label: n.topic + '：' + n.unit, why: '直近' + n.n + '問で ' + n.rate + '%の苦手', url: n.url, qt: n.unit, done: false });
+if (d.stage === '高校') (d.week || []).forEach(function (x, i) {
+out.push({ k: 'task', id: [x.subject, x.book, x.range].join('|'), sub: x.subject, label: x.book + (x.range ? '　' + x.range : ''), why: '今週の課題を10分だけ', go: 'wkrow-' + i, done: x.done });
+});
+else ((d.jh && d.jh.rows) || []).forEach(function (r, i) {
+out.push({ k: 'task', id: r.key, sub: r.subject, label: (r.theme || r.unit || r.chapter || '') + (r.pages ? '　' + r.pages : ''), why: '今週の課題を10分だけ', go: 'jhrow-' + i, done: r.done });
+});
+return out;
+}
+function td10Main() {
+var all = td10Cands(), day = state.data.today, s = plGet('td10');
+if (s && s.day === day) {
+var hit = all.filter(function (x) { return x.k === s.k && x.id === s.id; })[0];
+if (hit) { if (s.done) hit.done = true; return hit; }
+if (s.done && s.x) { s.x.done = true; return s.x; }
+}
+var x = all.filter(function (y) { return !y.done; })[0] || null;
+if (x && (x.k !== 'task' || (state.qweek && state.quizNext))) plPut('td10', { day: day, k: x.k, id: x.id, x: x });
+return x;
+}
+function td10Done() {
+var s = plGet('td10');
+if (!s) return;
+s.done = true; plPut('td10', s);
+toast('おつかれさま！'); render();
+}
+function td10Entry() {
+var c = state.cards, d = state.data;
+if (!d || d.stage === '小学') return '';
+var cn = c ? (c.cards || []).length : 0, cd = c ? c.doneToday || 0 : 0;
+var m = td10Main();
+if (!m) return typeof tzcEntry === 'function' ? tzcEntry('top') : '';
+var steps = [], no = 0;
+if (cn || cd) {
+steps.push('<div class="pl-step' + (cn ? '' : ' done') + '"><span class="no">' + (cn ? ++no : (++no, '✓')) + '</span><div class="tx">🃏 つまずきカード' +
+(cn ? '　のこり' + cn + '枚' : '') + '<small>まちがえた問題をもう一度。復習がいちばん点数につながる</small></div>' +
+(cn ? '<button class="do" onclick="tzcStart()">' + (cd ? 'つづける' : 'はじめる') + '</button>' : '') + '</div>');
+}
+var act = m.done ? '' : m.k === 'plan' ? (m.url ? '<a class="do" href="' + esc(m.url) + '" target="_blank" rel="noopener">ひらく</a>' : '') +
+'<button class="do ok" onclick="tplCheck(' + plArg(m.id.split('|')[0]) + ',' + plArg(m.id.slice(m.id.indexOf('|') + 1)) + ')">できた</button>'
+: m.go ? '<button class="do" onclick="jhGo(\'' + m.go + '\')">見る</button>'
+: '<a class="do" href="' + esc(m.url) + '" target="_blank" rel="noopener"' + (m.qt ? ' data-qt="' + esc(m.qt) + '"' : '') + '>解く</a>' +
+(m.k === 'next' ? '<button class="do ok" onclick="td10Done()">できた</button>' : '');
+steps.push('<div class="pl-step' + (m.done ? ' done' : '') + '"><span class="no">' + (++no, m.done ? '✓' : no) + '</span><div class="tx">' +
+'<span class="tag" style="background:' + colorOf(jhSubject(m.sub)) + '">' + esc(m.sub) + '</span> ' + esc(m.label) + '<small>' + esc(m.why) + '</small></div>' + act + '</div>');
+var fin = !cn && m.done;
+return '<div class="card pl-card" id="td10"><div class="pl-ttl">⚡ 今日の10分' + (fin ? '<small style="color:var(--ok)">おわり ✓</small>' : '<small>まよったらこれだけ</small>') + '</div>' +
+steps.join('') + (cn ? tzcTicketLine(c) : '') + (fin ? '<div class="pl-note">🎉 今日のぶんは終わりです。もっとできそうなら、下の課題へ。</div>' : '') + '</div>';
+}
+function plArg(s) { return esc(JSON.stringify(String(s))); }
+var tm = { data: null, at: 0, busy: false, pick: '', h: null };
+function tmRun() { return plGet('timer'); }
+function tmLoad(done) {
+if (tm.busy) { if (done) done(); return; }
+tm.busy = true;
+var who = whoNow();
+call('timer', { token: state.token, op: 'status' }, function (r) {
+tm.busy = false;
+if (who === whoNow() && r && r.ok) { tm.data = r; tm.at = Date.now(); tmPaint(); }
+if (done) done();
+}, function () { tm.busy = false; if (done) done(); });
+}
+function tmFmt(ms) {
+var s = Math.max(0, Math.floor(ms / 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
+return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60);
+}
+function tmH(min) { return min >= 60 ? Math.floor(min / 60) + '時間' + (min % 60 ? min % 60 + '分' : '') : min + '分'; }
+function tmCard() {
+if (!state.data || state.data.stage === '小学') return '';
+return '<div class="card pl-card" id="tm-box">' + tmInner() + '</div>';
+}
+function tmInner() {
+var r = tmRun(), x = tm.data, now = x ? x.now : 0;
+var room = now ? '👥 ' + (r ? 'ほかに' : 'いま') + now + '人が勉強中' : '';
+var h = '<div class="pl-ttl">⏱ 勉強タイマー<small>' + room + '</small></div>';
+if (r) {
+if (!tm.h) tm.h = setInterval(tmTick, 1000);
+h += '<div class="tm-clock" id="tm-clock">' + tmFmt(Date.now() - r.at) + '</div>' +
+'<div class="pl-note" style="text-align:center">' + esc(r.sub) + 'を勉強中。画面を閉じても計っています</div>' +
+'<button class="pl-btn" onclick="tmStop()">■ おわる</button>';
+} else {
+var subs = ((state.data.photoSubjects || []).length ? state.data.photoSubjects : ['国語', '数学', '英語', '理科', '社会']).slice(0, 8);
+h += '<div class="pl-chips">' + subs.map(function (s) {
+return '<button class="' + (tm.pick === s ? 'on' : '') + '" onclick="tmPick(' + plArg(s) + ')">' + esc(s) + '</button>'; }).join('') + '</div>' +
+(tm.pick ? '<button class="pl-btn go" onclick="tmStart()">▶ ' + esc(tm.pick) + 'をはじめる</button>' : '<div class="pl-note">教科をえらぶと始められます。' + (now ? '' : 'はじめると、みんなの画面に「勉強中」の人数が出ます（名前は出ません）。') + '</div>');
+}
+if (x && (x.week || x.last)) {
+var mx = Math.max.apply(null, x.days.concat([30]));
+h += '<div class="tm-bars">' + x.days.map(function (v, i) {
+return '<div class="' + (i === x.dow ? 'now' : '') + '">' + (v || '') + '<i style="height:' + Math.round(v / mx * 48) + 'px"></i>' + '月火水木金土日'.charAt(i) + '</div>'; }).join('') + '</div>' +
+'<div class="pl-note">今週 <b>' + tmH(x.week) + '</b>（今日 ' + tmH(x.today) + '）　先週 ' + tmH(x.last) +
+(x.subjects.length ? '<br>' + x.subjects.slice(0, 5).map(function (s) { return esc(s.s) + ' ' + tmH(s.min); }).join('・') : '') + '</div>';
+}
+return h;
+}
+function tmPaint() { var el = document.getElementById('tm-box'); if (el) el.innerHTML = tmInner(); }
+function tmTick() {
+var r = tmRun(), el = document.getElementById('tm-clock');
+if (!r) { clearInterval(tm.h); tm.h = null; return; }
+if (el) el.textContent = tmFmt(Date.now() - r.at);
+}
+function tmPick(s) { tm.pick = s; tmPaint(); }
+function tmStart() {
+if (state.as) { toast('先生として見ているので、始められません'); return; }
+plPut('timer', { at: Date.now(), sub: tm.pick });
+tmPaint();
+call('timer', { token: state.token, op: 'start' }, function (r) { if (r && r.ok) { tm.data = r; tmPaint(); } }, function () {});
+}
+function tmStop() {
+var r = tmRun();
+if (!r) return;
+var min = Math.floor((Date.now() - r.at) / 60000);
+if (min >= 180) {
+plSheet('<div class="pl-ttl">⏱ 止めわすれかな？</div><div class="pl-note">3時間をこえています。ほんとうに勉強したのは どのくらい？</div><div class="pl-chips">' +
+[30, 60, 90, 120, 180].map(function (m) { return '<button onclick="tmSave(' + m + ')">' + tmH(m) + '</button>'; }).join('') + '<button onclick="tmSave(0)">記録しない</button></div>');
+return;
+}
+tmSave(min);
+}
+function tmSave(min) {
+var r = tmRun();
+plSheetClose();
+if (!r) return;
+if (tm.busy) return;
+tm.busy = true;
+var who = whoNow();
+call('timer', { token: state.token, op: 'stop', at: r.at, min: min, subject: r.sub }, function (v) {
+tm.busy = false;
+if (who !== whoNow()) return;
+if (!v || !v.ok) {
+toast((v && v.error) || '記録できませんでした');
+if (v && /古すぎる/.test(v.error || '')) { plPut('timer', null); tmPaint(); }
+return;
+}
+plPut('timer', null); tm.data = v; tm.at = Date.now();
+toast(min ? esc(r.sub) + ' ' + tmH(min) + '！ おつかれさま' : '1分たっていないので、記録していません');
+tmPaint();
+}, function () { tm.busy = false; toast('つうしんできませんでした。もう一度「おわる」を押してください'); });
+}
+function tplFind(id) {
+var tk = state.data.teiki || {}, hit = null;
+[tk.next].concat(tk.later || []).forEach(function (t) { if (t && String(t.id) === id) hit = t; });
+return hit;
+}
+function tplCheck(id, key) {
+var t = tplFind(id);
+if (!t || !t.plan) return;
+t.plan.days.forEach(function (d) { d.items.forEach(function (x) {
+if (x.key !== key) return;
+x.done = !x.done; t.plan.done += x.done ? 1 : -1;
+jhQueue(t.plan.week, x.key, 'テスト前の計画：' + x.subject + '　' + x.label, x);
+}); });
+render();
+}
+function tplItem(t, x) {
+return '<div class="tpl-it' + (x.done ? ' done' : '') + '" onclick="tplCheck(' + plArg(t.id) + ',' + plArg(x.key) + ')"><span class="ck">' + (x.done ? '✓' : '') + '</span><div class="lb">' +
+'<span class="tag" style="background:' + colorOf(jhSubject(x.subject)) + '">' + esc(x.subject) + '</span> ' + esc(x.label) +
+(x.url ? '　<a class="pdflink" href="' + esc(x.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 ひらく</a>' : '') + '</div></div>';
+}
+function tplHtml(t) {
+var p = t.plan;
+if (!p) return '';
+var day = function (d, i) {
+var a = d.date.split('/'), w = '日月火水木金土'.charAt(new Date(+a[0], +a[1] - 1, +a[2]).getDay());
+return '<div class="tpl-day">' + (i ? (i === 1 ? '明日　' : '') + (+a[1]) + '/' + (+a[2]) + '（' + w + '）' : '今日（' + (+a[1]) + '/' + (+a[2]) + '）') + '</div>' +
+(d.items.length ? d.items.map(function (x) { return tplItem(t, x); }).join('') : '<div class="pl-note">お休み・遅れを取りもどす日</div>');
+};
+var rest = p.days.slice(1).map(function (d, i) { return day(d, i + 1); }).join('');
+return '<div class="jh-section">🗓 テスト前日までの計画　' + p.done + ' / ' + p.total + '</div><div style="padding:0 14px 12px">' +
+'<div class="pl-note">範囲と残りの日数から、1日ぶんに分けました。できない日があっても大丈夫。次に開いたとき、残りの日で分け直します。</div>' +
+day(p.days[0], 0) + secBox('tpl-' + t.id, '明日からの予定', 'あと' + (p.days.length - 1) + '日', rest, false) + '</div>';
+}
+var sim = { add: {}, goal: null, open: '' };
+function simGoal(k, full) {
+if (sim.goal !== null) return sim.goal;
+var s = plGet('simgoal');
+if (s) return (sim.goal = s);
+var d = state.koko && state.koko.koko, y = d && d.border && d.border.years && d.border.years[0];
+return Math.round((y && y.minPass ? y.minPass : 175) * full / 250);
+}
+function simGain(f) { var to = sim.add[f.id]; return to && to > f.rate ? (to - f.rate) / 100 * f.per : 0; }
+function simList(k) {
+var out = [];
+k.sim.subjects.forEach(function (s) { s.fields.forEach(function (f) { f.id = s.subject + '|' + f.field; f.subject = s.subject; out.push(f); }); });
+return out.sort(function (a, b) { return (100 - b.rate) * b.per - (100 - a.rate) * a.per; });
+}
+function simTotal(k, plus) {
+simList(k);
+return Math.round(k.sim.subjects.reduce(function (a, s) {
+return a + Math.min(50, s.base + (plus ? s.fields.reduce(function (b, f) { return b + simGain(f); }, 0) : 0));
+}, 0));
+}
+function simSet(id, v) { if (sim.add[id] === v) delete sim.add[id]; else sim.add[id] = v; render(); }
+function simGoalMove(n) { var k = state.kakomonJh; sim.goal = Math.max(50, Math.min(k.sim.full, simGoal(k, k.sim.full) + n)); plPut('simgoal', sim.goal); render(); }
+function simAuto() {
+var k = state.kakomonJh, g = simGoal(k, k.sim.full);
+sim.add = {};
+simList(k).filter(function (f) { return f.rate < 80; }).sort(function (a, b) { return (80 - b.rate) * b.per - (80 - a.rate) * a.per; })
+.some(function (f) { if (simTotal(k, true) >= g) return true; sim.add[f.id] = 80; return false; });
+if (simTotal(k, true) < g) toast('8割にそろえても、あと' + (g - simTotal(k, true)) + '点。9割も使ってみよう');
+render();
+}
+function simHtml(k) {
+if (!k || !k.sim || !k.sim.subjects.length) return '';
+var full = k.sim.full, now = simTotal(k, false), aft = simTotal(k, true), g = simGoal(k, full), left = g - aft;
+var list = simList(k).filter(function (f) { return f.rate < 90; });
+var pc = function (v) { return Math.max(0, Math.min(100, v / full * 100)); };
+var h = '<div class="sim-top"><div class="big">' + aft + '<small> / ' + full + '</small></div><div class="rt" style="color:' + (left > 0 ? 'var(--danger)' : 'var(--ok)') + '">' +
+(left > 0 ? '目標まで あと' + left + '点' : '目標に届いた！' + (left < 0 ? '（+' + (-left) + '）' : '')) +
+(aft > now ? '<br><span style="color:#B45309">いまより +' + (aft - now) + '点</span>' : '') + '</div></div>' +
+'<div class="sim-track"><i style="width:' + pc(now) + '%"></i><b style="left:' + pc(now) + '%;width:' + (pc(aft) - pc(now)) + '%"></b><u style="left:calc(' + pc(g) + '% - 1px)"></u></div>' +
+'<div class="sim-goal">目標 <button onclick="simGoalMove(-5)">−</button><b style="font-size:18px">' + g + '点</b><button onclick="simGoalMove(5)">＋</button></div>' +
+(now >= g ? '<div class="pl-note">いまの力で届いています。目標を「＋」で上げて、余裕をどこで作るか見てみよう。</div>'
+: '<button class="pl-btn go" onclick="simAuto()">🔎 目標に届く道をさがす</button>') +
+(Object.keys(sim.add).length ? '<button class="pl-btn sub" onclick="sim.add={};render()">はじめに戻す</button>' : '') +
+'<div class="pl-note">「8割」「9割」を押すと、その分野ができるようになったときの点が出ます。ふえる点の大きい順です。</div>';
+var row = function (f) {
+var gain = function (to) { return Math.round((to - f.rate) / 100 * f.per * 10) / 10; }, on = sim.add[f.id];
+var chip = function (to, lb) { return f.rate >= to ? '' : '<button class="' + (on === to ? 'on' : '') + '" onclick="simSet(' + plArg(f.id) + ',' + to + ')">' + lb + ' +' + gain(to) + '点</button>'; };
+return '<div class="sim-f"><div class="nm"><span class="tag" style="background:' + colorOf(f.subject) + '">' + esc(f.subject) + '</span>' + esc(f.field) +
+'<em>いま' + f.rate + '%（大問' + f.n + '回）</em></div><div class="pl-chips">' + chip(80, '8割で') + chip(90, '9割で') + '</div>' +
+(on && f.redo.length ? '<div class="redo">まずここを解き直そう：' + f.redo.map(function (x) {
+return '<br>・' + esc(x.exam) + ' 大問' + x.no + (x.topic ? '（' + esc(x.topic) + '）' : '') + ' ' + x.got + '/' + x.max + '点' +
+(x.video ? ' <a href="' + esc(x.video) + '" target="_blank" rel="noopener">▶ 解説</a>' : ''); }).join('') + '</div>' : '') + '</div>';
+};
+h += list.slice(0, 8).map(row).join('');
+if (list.length > 8) h += secBox('sim-more', 'ほかの分野', (list.length - 8) + '個', list.slice(8).map(row).join(''), false);
+return h + '<div class="pl-note">いまの点は、教科ごとの直近3回の平均です' + (full < 250 ? '（記録のある' + (full / 50) + '教科ぶん）' : '') +
+'。出る分野は年によってちがうので、増える点は平均の見込みです。</div>';
+}
+function mapHtml() {
+var m = (state.quizNext && state.quizNext.map) || [];
+if (!m.length) return '';
+var by = {}, ord = [], n = { r: 0, y: 0, g: 0, k: 0 };
+m.forEach(function (x, i) { if (!by[x.s]) { by[x.s] = []; ord.push(x.s); } by[x.s].push(i); if (n[x.c] !== undefined) n[x.c]++; n.k += x.k; });
+var cell = function (i) { var x = m[i]; return '<button class="map-c ' + x.c + '" onclick="mapOpen(' + i + ')">' + (x.k ? '🏆' : '') + esc(x.t) + (x.c === 'n' || x.c === 'w' ? '' : ' ' + x.r + '%') + '</button>'; };
+var b = '<div class="pl-note">1マスが1つの論点。直近10問の出来で色が変わります。押すと、解く単元テストが出ます。</div><div class="map-lg">' +
+'<span class="map-c r">55%未満</span> <span class="map-c y">79%まで</span> <span class="map-c g">80%以上</span> <span class="map-c w">まだ少ない</span> 🏆＝苦手だったのを克服</div>';
+ord.forEach(function (s) {
+var on = by[s].filter(function (i) { return m[i].c !== 'n'; }), no = by[s].filter(function (i) { return m[i].c === 'n'; });
+b += '<div class="map-sub"><span class="tag" style="background:' + colorOf(jhSubject(s)) + '">' + esc(s) + '</span></div><div class="map-g">' + on.map(cell).join('') + '</div>' +
+(no.length ? secBox('map-' + s, 'まだ解いていない論点', no.length + '個', '<div class="map-g">' + no.map(cell).join('') + '</div>', false) : '');
+});
+return secBox('quizmap', '🗺 苦手マップ', '赤' + n.r + '・黄' + n.y + '・緑' + n.g + (n.k ? '・🏆' + n.k : ''), b, true);
+}
+function mapOpen(i) {
+var x = state.quizNext.map[i], t = ((state.quiz && state.quiz.tests) || []).filter(function (y) { return y.id === x.id; })[0];
+plSheet('<div class="pl-ttl"><span class="tag" style="background:' + colorOf(jhSubject(x.s)) + '">' + esc(x.s) + '</span>' + esc(x.t) + '</div>' +
+'<div class="pl-note">' + (x.n ? '直近' + x.n + '問で ' + x.r + '%（これまで' + x.a + '問）' + (x.k ? '。はじめは苦手だった論点です。よくのばしました！' : '') : 'まだ解いていない論点です。') + '</div>' +
+(t && t.url ? '<a class="pl-btn go" href="' + esc(t.url) + '" target="_blank" rel="noopener" data-qt="' + esc(t.unit) + '" onclick="plSheetClose()">' + (t.done ? 'もう一度解く' : 'この論点を解く') + '</a><div class="pl-note">' + esc(t.unit) + '</div>'
+: '<div class="pl-note">いま解ける単元テストは、まだありません。</div>'));
 }
 </script>
 <style>
