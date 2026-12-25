@@ -1048,6 +1048,7 @@ background: var(--c); box-shadow: 0 4px 0 rgba(0,0,0,.18); user-select: none; }
 .kd-send.did::after { content: '✓'; position: absolute; top: 8px; right: 10px; width: 26px; height: 26px;
 border-radius: 50%; background: #fff; color: var(--c); font-weight: 900;
 display: grid; place-items: center; font-size: 16px; }
+.kd-tip { font-size: 13px; line-height: 1.7; color: #546E7A; margin: 6px 0 0; }
 .kd-send.off, .kd-other.off { opacity: .5; pointer-events: none; }
 .kd-other { display: inline-block; position: relative; margin-top: 10px; font-size: 13px; font-weight: 700;
 color: var(--accent); cursor: pointer; padding: 4px 2px; }
@@ -6683,6 +6684,7 @@ h += '<label class="kd-send' + (c ? ' did' : '') + (kd.busy ? ' off' : '') + '" 
 });
 h += '</div>';
 h += '<label class="kd-other' + (kd.busy ? ' off' : '') + '"><input type="file" accept="image/*" multiple class="ph-file" data-sub="そのほか" onchange="kdPick(this)">＋ そのほかの プリントを おくる</label>';
+h += '<div class="kd-tip kd-r">💡 さきに カメラで ぜんぶ とっておくと、<b>まとめて おくれるよ</b>。<br>ボタンを おして「しゃしんライブラリ」から えらんでね。</div>';
 h += '<div class="kd-box" id="kd-box">' + kdBoxInner() + '</div>';
 if (k.cheers && k.cheers.length) {
 h += '<div class="kd-h kd-r">' + (kdDeco('face1') ? '<img class="kd-face" src="' + kdDeco('face1') + '" alt="">' : '') +
