@@ -10156,10 +10156,10 @@ steps.push('<div class="pl-step' + (cn ? '' : ' done') + '"><span class="no">' +
 (cn ? '　のこり' + cn + '枚' : '') + '<small>まちがえた問題をもう一度。復習がいちばん点数につながる</small></div>' +
 (cn ? '<button class="do" onclick="tzcStart()">' + (cd ? 'つづける' : 'はじめる') + '</button>' : '') + '</div>');
 }
-var act = m.done ? '' : m.k === 'plan' ? (m.url ? '<a class="do" href="' + esc(m.url) + '" target="_blank" rel="noopener">ひらく</a>' : '') +
+var act = m.done ? '' : m.k === 'plan' ? (m.url ? '<a class="do" href="' + plAttr(m.url) + '" target="_blank" rel="noopener">ひらく</a>' : '') +
 '<button class="do ok" onclick="tplCheck(' + plArg(m.id.split('|')[0]) + ',' + plArg(m.id.slice(m.id.indexOf('|') + 1)) + ')">できた</button>'
 : m.go ? '<button class="do" onclick="jhGo(\'' + m.go + '\')">見る</button>'
-: '<a class="do" href="' + esc(m.url) + '" target="_blank" rel="noopener"' + (m.qt ? ' data-qt="' + esc(m.qt) + '"' : '') + '>解く</a>' +
+: '<a class="do" href="' + plAttr(m.url) + '" target="_blank" rel="noopener"' + (m.qt ? ' data-qt="' + plAttr(m.qt) + '"' : '') + '>解く</a>' +
 (m.k === 'next' ? '<button class="do ok" onclick="td10Done()">できた</button>' : '');
 steps.push('<div class="pl-step' + (m.done ? ' done' : '') + '"><span class="no">' + (++no, m.done ? '✓' : no) + '</span><div class="tx">' +
 '<span class="tag" style="background:' + colorOf(jhSubject(m.sub)) + '">' + esc(m.sub) + '</span> ' + esc(m.label) + '<small>' + esc(m.why) + '</small></div>' + act + '</div>');
@@ -10167,7 +10167,8 @@ var fin = !cn && m.done;
 return '<div class="card pl-card" id="td10"><div class="pl-ttl">⚡ 今日の10分' + (fin ? '<small style="color:var(--ok)">おわり ✓</small>' : '<small>まよったらこれだけ</small>') + '</div>' +
 steps.join('') + (cn ? tzcTicketLine(c) : '') + (fin ? '<div class="pl-note">🎉 今日のぶんは終わりです。もっとできそうなら、下の課題へ。</div>' : '') + '</div>';
 }
-function plArg(s) { return esc(JSON.stringify(String(s))); }
+function plAttr(s) { return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function plArg(s) { return plAttr(JSON.stringify(String(s))); }
 var tm = { data: null, at: 0, busy: false, pick: '', h: null };
 function tmRun() { return plGet('timer'); }
 function tmLoad(done) {
@@ -10275,7 +10276,7 @@ render();
 function tplItem(t, x) {
 return '<div class="tpl-it' + (x.done ? ' done' : '') + '" onclick="tplCheck(' + plArg(t.id) + ',' + plArg(x.key) + ')"><span class="ck">' + (x.done ? '✓' : '') + '</span><div class="lb">' +
 '<span class="tag" style="background:' + colorOf(jhSubject(x.subject)) + '">' + esc(x.subject) + '</span> ' + esc(x.label) +
-(x.url ? '　<a class="pdflink" href="' + esc(x.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 ひらく</a>' : '') + '</div></div>';
+(x.url ? '　<a class="pdflink" href="' + plAttr(x.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 ひらく</a>' : '') + '</div></div>';
 }
 function tplHtml(t) {
 var p = t.plan;
@@ -10341,7 +10342,7 @@ return '<div class="sim-f"><div class="nm"><span class="tag" style="background:'
 '<em>いま' + f.rate + '%（大問' + f.n + '回）</em></div><div class="pl-chips">' + chip(80, '8割で') + chip(90, '9割で') + '</div>' +
 (on && f.redo.length ? '<div class="redo">まずここを解き直そう：' + f.redo.map(function (x) {
 return '<br>・' + esc(x.exam) + ' 大問' + x.no + (x.topic ? '（' + esc(x.topic) + '）' : '') + ' ' + x.got + '/' + x.max + '点' +
-(x.video ? ' <a href="' + esc(x.video) + '" target="_blank" rel="noopener">▶ 解説</a>' : ''); }).join('') + '</div>' : '') + '</div>';
+(x.video ? ' <a href="' + plAttr(x.video) + '" target="_blank" rel="noopener">▶ 解説</a>' : ''); }).join('') + '</div>' : '') + '</div>';
 };
 h += list.slice(0, 8).map(row).join('');
 if (list.length > 8) h += secBox('sim-more', 'ほかの分野', (list.length - 8) + '個', list.slice(8).map(row).join(''), false);
@@ -10367,7 +10368,7 @@ function mapOpen(i) {
 var x = state.quizNext.map[i], t = ((state.quiz && state.quiz.tests) || []).filter(function (y) { return y.id === x.id; })[0];
 plSheet('<div class="pl-ttl"><span class="tag" style="background:' + colorOf(jhSubject(x.s)) + '">' + esc(x.s) + '</span>' + esc(x.t) + '</div>' +
 '<div class="pl-note">' + (x.n ? '直近' + x.n + '問で ' + x.r + '%（これまで' + x.a + '問）' + (x.k ? '。はじめは苦手だった論点です。よくのばしました！' : '') : 'まだ解いていない論点です。') + '</div>' +
-(t && t.url ? '<a class="pl-btn go" href="' + esc(t.url) + '" target="_blank" rel="noopener" data-qt="' + esc(t.unit) + '" onclick="plSheetClose()">' + (t.done ? 'もう一度解く' : 'この論点を解く') + '</a><div class="pl-note">' + esc(t.unit) + '</div>'
+(t && t.url ? '<a class="pl-btn go" href="' + plAttr(t.url) + '" target="_blank" rel="noopener" data-qt="' + plAttr(t.unit) + '" onclick="plSheetClose()">' + (t.done ? 'もう一度解く' : 'この論点を解く') + '</a><div class="pl-note">' + esc(t.unit) + '</div>'
 : '<div class="pl-note">いま解ける単元テストは、まだありません。</div>'));
 }
 var gr = { rep: null, month: '', year: null, busy: '', sp: undefined };
@@ -10501,7 +10502,7 @@ return h + '<button class="pl-btn sub" style="margin:0 0 12px" onclick="hvOpen()
 function hvForm() {
 var ch = function (list, cur, k, big) { return '<div class="pl-chips">' + list.map(function (x) { return '<button class="' + (cur === x ? 'on' : '') + '"' + (big ? ' style="font-size:24px"' : '') + ' onclick="hvSet(\'' + k + '\',' + plArg(x) + ')">' + x + '</button>'; }).join('') + '</div>'; };
 return '<div class="pl-ttl">💌 お子さんへ送る</div><div class="pl-note">お子さんの画面のいちばん上に届きます。</div>' + ch(HV_FROM, hv.from, 'from') + ch(HV_STAMPS, hv.stamp, 'stamp', true) +
-'<input id="hv-text" class="pl-in" maxlength="60" placeholder="ひとこと（ひらがながおすすめ・なくてもOK）" value="' + esc(hv.text) + '" oninput="hv.text=this.value">' +
+'<input id="hv-text" class="pl-in" maxlength="60" placeholder="ひとこと（ひらがながおすすめ・なくてもOK）" value="' + plAttr(hv.text) + '" oninput="hv.text=this.value">' +
 '<button class="pl-btn sub" onclick="hvRec()">' + (hv.data ? '🎤 声を入れました（' + hv.sec + '秒）　録り直す' : '🎤 声を録音する（30秒まで）') + '</button>' +
 '<button class="pl-btn go" onclick="hvSend()">' + (hv.busy ? '送っています…' : '送る') + '</button>';
 }
