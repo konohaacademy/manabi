@@ -20,7 +20,7 @@ var JP_LOCAL = true, jpStore = (function () {
 })();
 var google = { script: { run: (function () {
   var API = 'https://script.google.com/macros/s/AKfycbxf6zCLhxA37h8j6bH7dbJKCdvdZDpEYMCxLGI_uE8UwHg_JSR0yne5YPBRUfNXuSB8bw/exec', okOnce = false, bad = 0;
-  var READ = /^(data|multi|taskSig|quizWeek|cards|quizNext|timer|seiseki|koko|klibForYou|minna|minnaRank|quiz|videos|reports|kakomonJh|teenDex|goalMap|qaHome|quizCheck|kids|qaShared|klibReport|adminHome|adminPulse|karteList|karte|photoList|clientArt|photoPower)$/;
+  var READ = /^(data|multi|taskSig|quizWeek|cards|quizNext|timer|growth|senpai|seiseki|koko|klibForYou|minna|minnaRank|quiz|videos|reports|kakomonJh|teenDex|goalMap|qaHome|quizCheck|kids|qaShared|klibReport|adminHome|adminPulse|karteList|karte|photoList|clientArt|photoPower)$/;
   function once(body, act) {
     var o = { method: 'POST', body: body, credentials: 'omit', redirect: 'follow' };
     if (act === 'perf' && body.length < 50000) o.keepalive = true;
@@ -2550,7 +2550,7 @@ var wkKind = d.weekDate === d.thisWeek ? 'now' : d.weekDate === d.nextWeek ? 'ne
 var wkR = d.weekDate ? weekLongRange(d.weekDate, wkEndOf(d, d.weekDate)) : '';
 var h = weekBanner(wkName(d, d.weekDate), wkR, wkKind) + tnoteCard() +
 (wkKind === 'now' ? plusUI('td10Entry', 'top') : '') + wkNavCard();
-if (wkKind === 'now') h += tzcEntry('below') + plusUI('tmCard');
+if (wkKind === 'now') h += tzcEntry('below') + plusUI('tmCard') + plusUI('grHintCard') + plusUI('grYearCard') + plusUI('spCard');
 if (wkKind === 'now' && d.stage === '高校') h += kfyWeekCard();
 if (d.exams.length) {
 h += '<h2>試験まで</h2><div class="card">';
@@ -2730,7 +2730,7 @@ h += tnoteCard();
 if (wkK.kind === 'now') h += plusUI('td10Entry', 'top');
 h += jhNavCard(rows, doneN, tk, un, ahead, qw);
 h += jhLeftoverCard(jh);
-if (wkK.kind === 'now') h += tzcEntry('below') + plusUI('tmCard');
+if (wkK.kind === 'now') h += tzcEntry('below') + plusUI('tmCard') + plusUI('grHintCard') + plusUI('grYearCard') + plusUI('spCard');
 var allN = rows.length + qw.length, allDone = doneN + qDone;
 h += jhStepHead(1, wkK.kind === 'now' ? '今週やること' : wkK.name + 'やること',
 allN ? (allDone >= allN ? 'おわり ✓' : 'のこり ' + (allN - allDone) + '件') : '',
@@ -3009,7 +3009,7 @@ h += '<div class="nav-next quiz" onclick="jhGo(\'' + (rv.length ? 'jhsub-' + JH_
 h += '<div class="nav-next done"><div class="nav-k">🎉 ' + (ahead ? '来週' : '今週') + 'の受験対策課題' + (rv.length ? 'と土日の復習' : '') + 'はぜんぶ終わりました</div></div>';
 }
 h += '</div>';
-if (wkK.kind === 'now') h += tzcEntry('below') + plusUI('tmCard');
+if (wkK.kind === 'now') h += tzcEntry('below') + plusUI('tmCard') + plusUI('grHintCard') + plusUI('grYearCard') + plusUI('spCard');
 h += jhStepHead(1, wkK.kind === 'now' ? '今週やること' : wkK.name + 'やること',
 all.length ? (dn >= all.length ? 'おわり ✓' : 'のこり ' + (all.length - dn) + '件') : '',
 all.length > 0 && dn >= all.length);
@@ -5663,6 +5663,9 @@ return h;
 var rpv = { id: '', data: null, busy: false, err: '' };
 function tabReport() {
 if (rpv.id) return rpDetailView();
+return plusUI('grCard') + tabReportList();
+}
+function tabReportList() {
 if (!state.reports) return skel();
 const list = state.reports.list || [];
 if (state.reports.note) return '<div class="empty"><div>' + esc(state.reports.note) + '</div></div>' + fkFoot();
@@ -6648,7 +6651,7 @@ var k = state.data.kids;
 if (!k) return '<div class="card"><div class="empty">よみこめませんでした。もういちど ひらいてね。</div></div>';
 var t = k.tally, L = t.level;
 var pct = Math.round(L.into / L.need * 100);
-var h = tnoteCard();
+var h = tnoteCard() + plusUI('grHintCard') + plusUI('grYearCard');
 if (state.data.viewer) {
 h += '<div class="kd-teach">先生として見ています。「きろく」タブで写真に はなまる・ひとこと を付けられます' +
 '（付けられるのは先生だけ）。ごほうびはシートの「ごほうび」タブに書きます。</div>';
@@ -6677,7 +6680,8 @@ h += '<div class="kd-stats">' +
 '<div class="kd-stat"><div class="v kd-r">' + t.points + '<small>まい</small></div><div class="l">📄 ぜんぶで</div></div>' +
 '<div class="kd-stat"><div class="v kd-r">' + t.hana + '<small>こ</small></div><div class="l">💮 はなまる</div></div>' +
 '</div>';
-h += kdBallCard();
+h += plusUI('hvCard');
+h += kdBallCard() + plusUI('kbCard');
 var cheerArt = kdDeco(t.todayDone ? 'taiso' : 'dance');
 h += '<div class="kd-h kd-r kd-h-art">' +
 (t.todayDone ? 'きょうも がんばったね！ ✨' : 'きょうの プリントを おくろう') +
@@ -8067,6 +8071,7 @@ kp.before = kdSnap();
 jpPost({ jp: 'pianoRec', id: kp.req, title: s.title, score: s.big || '', max: PN_MAX_SEC });
 }
 function pnRecReply(d) {
+if (d && typeof hvReply === 'function' && hvReply(d)) return;
 if (!d || d.id !== kp.req) return;
 kp.req = '';
 if (d.jp === 'pianoRecCancel') return;
@@ -10059,11 +10064,36 @@ font-weight: 800; background: var(--accent); color: #fff; text-align: center; te
 .map-c.n { background: #fff; border: 1px dashed #C3C9D4; color: var(--sub); font-weight: 400; }
 .pl-lb { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,40,.55); display: flex; align-items: flex-end; justify-content: center; }
 .pl-sheet { background: #fff; width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; box-sizing: border-box; }
+.gr-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.gr-kpi div { background: #F5F7FB; border-radius: 10px; padding: 9px 6px; text-align: center; font-size: 11px; color: var(--sub); }
+.gr-kpi b { display: block; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.gr-kpi em { font-style: normal; font-weight: 700; color: var(--ok); }
+.gr-sec { font-size: 13px; font-weight: 800; margin: 14px 0 4px; }
+.gr-li { font-size: 13.5px; line-height: 1.65; padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.gr-li b { color: var(--ok); white-space: nowrap; }
+.gr-hint { background: #FFF8E6; border-radius: 10px; padding: 10px 12px; margin-top: 8px; font-size: 13.5px; line-height: 1.7; }
+.gr-hint b { display: block; font-size: 15px; }
+.gr-year { background: linear-gradient(135deg, #1A237E, #5B3FA8); color: #fff; }
+.gr-year .gr-kpi div { background: rgba(255,255,255,.14); color: #DDE1FF; } .gr-year .gr-kpi b { color: #fff; }
+.gr-year .pl-note, .gr-year .pl-ttl small { color: #DDE1FF; } .gr-year .gr-li { border-color: rgba(255,255,255,.25); } .gr-year .gr-li b { color: #B9F6CA; }
+.gr-year .tm-bars div { color: #DDE1FF; } .gr-year .tm-bars i { background: #B8C1FF; } .gr-year .tm-bars .now i { background: #FFD54F; }
+.kb { display: flex; align-items: center; gap: 12px; }
+.kb .fc { flex: 0 0 84px; text-align: center; font-size: 52px; line-height: 1; }
+.kb .hr { font-size: 20px; letter-spacing: 2px; }
+.kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; margin-top: 10px; }
+.kb-grid button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 4px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; color: var(--text); }
+.kb-grid button small { display: block; color: #C2410C; min-height: 15px; } .kb-grid .kd-emo { font-size: 38px; }
+.hv { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.hv .st { font-size: 38px; line-height: 1; } .hv .tx { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; } .hv .tx small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
+.hv-b { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 11px 16px; background: #EA580C; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
+.pl-in { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; font-family: inherit; }
 </style>
 <script>
 function plusReset() {
 tm.data = null; tm.at = 0; tm.busy = false; tm.pick = ''; clearInterval(tm.h); tm.h = null;
 sim.add = {}; sim.goal = null; sim.open = '';
+gr = { rep: null, month: '', year: null, busy: '', sp: undefined };
+hv.req = ''; hv.data = null; hv.busy = false; hvStop();
 plSheetClose();
 }
 function plKey(k) { return 'jp:' + k + ':' + (typeof tokenWho === 'function' ? tokenWho(state.token) + (state.as || '') : ''); }
@@ -10339,6 +10369,186 @@ plSheet('<div class="pl-ttl"><span class="tag" style="background:' + colorOf(jhS
 '<div class="pl-note">' + (x.n ? '直近' + x.n + '問で ' + x.r + '%（これまで' + x.a + '問）' + (x.k ? '。はじめは苦手だった論点です。よくのばしました！' : '') : 'まだ解いていない論点です。') + '</div>' +
 (t && t.url ? '<a class="pl-btn go" href="' + esc(t.url) + '" target="_blank" rel="noopener" data-qt="' + esc(t.unit) + '" onclick="plSheetClose()">' + (t.done ? 'もう一度解く' : 'この論点を解く') + '</a><div class="pl-note">' + esc(t.unit) + '</div>'
 : '<div class="pl-note">いま解ける単元テストは、まだありません。</div>'));
+}
+var gr = { rep: null, month: '', year: null, busy: '', sp: undefined };
+function grCall(op, q, done) {
+if (gr.busy === op) return;
+gr.busy = op;
+var who = whoNow();
+call(op === 'senpai' ? 'senpai' : 'growth', Object.assign({ token: state.token, op: op }, q), function (r) {
+if (who !== whoNow()) return;
+gr.busy = ''; done(r && r.ok ? r : null, r); render();
+}, function () { if (who === whoNow()) { gr.busy = ''; done(null); render(); } });
+}
+function grLoad(month) { grCall('month', { month: month || '' }, function (r, raw) { gr.rep = r || { ng: (raw && raw.error) || '読み込めませんでした' }; }); }
+function grGo(n) { var r = gr.rep.rep, d = new Date(r.y, r.m - 1 + n, 1); grLoad(d.getFullYear() + '-' + (d.getMonth() + 1)); render(); }
+function grKpi(cur, prev, list) {
+return '<div class="gr-kpi">' + list.map(function (x) {
+var v = cur[x[0]] || 0, p = prev ? prev[x[0]] || 0 : null, f = x[3] || function (n) { return n + '<small style="font-size:11px">' + x[2] + '</small>'; };
+return '<div><b>' + f(v) + '</b>' + x[1] + (p !== null && v > p ? '<br><em>▲ 前の月より' + (x[3] ? tmH(v - p) : (v - p) + x[2]) + '</em>' : p !== null ? '<br>前の月 ' + (x[3] ? tmH(p) : p + x[2]) : '') + '</div>'; }).join('') + '</div>';
+}
+function grHints(hs) { return (hs || []).map(function (x) { return '<div class="gr-hint">' + esc(x.why) + '<b>' + esc(x.say) + '</b></div>'; }).join(''); }
+function grCard() {
+if (!gr.rep) { if (!gr.busy) setTimeout(grLoad, 0); return '<div class="card pl-card"><div class="pl-ttl">📈 月の成長レポート</div><div class="pl-note">まとめています…</div></div>'; }
+if (gr.rep.ng) return '<div class="card pl-card"><div class="pl-ttl">📈 月の成長レポート</div><div class="pl-note">' + esc(gr.rep.ng) + '</div><button class="pl-btn sub" onclick="gr.rep=null;render()">もう一度読み込む</button></div>';
+var R = gr.rep, r = R.rep, c = r.cur, kid = state.data.stage === '小学';
+var b = '<div class="sim-goal" style="justify-content:space-between"><button ' + (R.hasPrev ? 'onclick="grGo(-1)"' : 'disabled style="opacity:.3"') + '>‹</button><b style="font-size:16px">' + r.y + '年' + r.m + '月' + (r.part ? '（とちゅう）' : '') + '</b><button ' +
+(R.hasNext ? 'onclick="grGo(1)"' : 'disabled style="opacity:.3"') + '>›</button></div>';
+if (!c.days && !c.opens) b += '<div class="pl-note">この月の記録はありません。</div>';
+else {
+b += grKpi(c, r.part ? null : r.prev, kid ? [['days', '取り組んだ日', '日'], ['photos', '送った写真', '枚'], ['streak', 'つづいた日', '日']]
+: [['days', '取り組んだ日', '日'], ['tasks', '終えた課題', 'こ'], ['photos', '送った写真', '枚'], ['quizzes', '単元テスト', '本'], ['min', '勉強タイマー', '', tmH], ['streak', '続いた日', '日']]);
+if (c.avg !== null) b += '<div class="pl-note">単元テストの平均 <b>' + c.avg + '%</b>' + (!r.part && r.prev && r.prev.avg !== null ? '（前の月 ' + r.prev.avg + '%）' : '') + '</div>';
+if (c.subjects.length) b += '<div class="gr-sec">よく取り組んだ教科（写真）</div><div class="pl-note">' + c.subjects.slice(0, 5).map(function (x) { return '<span class="tag" style="background:' + colorOf(jhSubject(x.s)) + '">' + esc(x.s) + '</span> ' + x.n + '枚'; }).join('　') + '</div>';
+if (r.up.length) b += '<div class="gr-sec">🌱 解き直して、のびた単元</div>' + r.up.map(function (x) { return '<div class="gr-li">' + esc(x.unit) + '　<b>' + x.from + '% → ' + x.to + '%</b></div>'; }).join('');
+if (r.low.length) b += '<div class="gr-sec">🎯 つぎに のばしたい単元</div>' + r.low.map(function (x) { return '<div class="gr-li">' + esc(x.unit) + '　' + x.rate + '%</div>'; }).join('');
+}
+if (jpDevRole() === 'parent' || state.data.viewer) b += '<div class="gr-sec">👪 おうちでの声かけのヒント（この1週間のようすから）</div>' + grHints(R.hints);
+return secBox('growth', '📈 月の成長レポート', r.m + '月', b + '<div class="pl-note">まなびのテラスに残った記録からまとめています。紙だけで進めた勉強は入っていません。</div>', true);
+}
+function grHintCard() {
+if (jpDevRole() !== 'parent' || state.data.viewer) return '';
+if (!gr.rep) { if (!gr.busy && !state.stale.data) setTimeout(grLoad, 1500); return ''; }
+if (!(gr.rep.hints || []).length) return '';
+return '<div class="card pl-card"><div class="pl-ttl">👪 おうちでの声かけのヒント</div>' + grHints(gr.rep.hints.slice(0, 1)) +
+'<button class="pl-btn sub" onclick="switchTab(\'report\')">月の成長レポートを見る ›</button></div>';
+}
+function grYearOn() { var a = String(state.data.today || '').split('/'), m = +a[1], d = +a[2]; return (m === 12 && d >= 20) || (m === 1 && d <= 15) || m === 3; }
+function grYearCard() {
+if (!grYearOn()) return '';
+var kid = state.data.stage === '小学';
+if (!gr.year) return '<div class="card pl-card gr-year"><div class="pl-ttl">🎆 ' + (kid ? 'ここまでの がんばりを みてみよう' : 'ここまでのがんばりをふり返る') + '</div><button class="pl-btn" style="background:#fff;color:#1A237E" onclick="grYearLoad()">' + (gr.busy === 'year' ? 'まとめています…' : 'ひらく') + '</button></div>';
+var y = gr.year, c = y.all, mx = Math.max.apply(null, y.months.map(function (m) { return m.n; }).concat([1]));
+return '<div class="card pl-card gr-year"><div class="pl-ttl">🎆 ' + (kid ? 'ここまでの がんばり' : 'まなびのテラス ふり返り') + '<small>' + y.months[0].m + '月〜いま</small></div>' +
+grKpi(c, null, kid ? [['days', 'がんばった日', '日'], ['photos', 'おくった しゃしん', 'まい'], ['streak', 'さいちょう れんぞく', '日']]
+: [['days', '取り組んだ日', '日'], ['tasks', '終えた課題', 'こ'], ['photos', '写真', '枚'], ['quizzes', '単元テスト', '本'], ['min', '勉強タイマー', '', tmH], ['streak', '最長れんぞく', '日']]) +
+'<div class="tm-bars">' + y.months.map(function (m) { return '<div class="' + (m.m === y.best ? 'now' : '') + '">' + m.n + '<i style="height:' + Math.round(m.n / mx * 48) + 'px"></i>' + m.m + '月</div>'; }).join('') + '</div>' +
+(y.best ? '<div class="pl-note">いちばん がんばったのは <b>' + y.best + '月</b>！</div>' : '') +
+(y.up.length ? '<div class="gr-sec">できるようになったこと</div>' + y.up.slice(0, 3).map(function (x) { return '<div class="gr-li">' + esc(x.unit) + '　<b>' + x.from + '% → ' + x.to + '%</b></div>'; }).join('') : '') + '</div>';
+}
+function grYearLoad() { grCall('year', {}, function (r) { gr.year = r ? r.year : null; if (!r) toast('読み込めませんでした。もう一度押してください'); }); render(); }
+function spCard() {
+var d = state.data;
+if (!/3|３|既卒/.test(d.grade || '')) return '';
+if (gr.sp === undefined) { if (!gr.busy && !state.stale.data) setTimeout(function () { grCall('senpai', {}, function (r) { gr.sp = r ? r.senpai : null; }); }, 4000); return ''; }
+if (!gr.sp) return '';
+return secBox('senpai', '👣 先輩の足あと', '合格した先輩' + gr.sp.n + '人の平均', gr.sp.months.map(function (m) {
+return '<div class="gr-li"><b style="color:var(--accent)">' + (m.k ? '入試の' + m.k + 'か月前' : '入試の月') + '</b>　' + m.days + '日・課題' + m.tasks + 'こ・写真' + m.photos + '枚・単元テスト' + m.quizzes + '本' + (m.min ? '・' + tmH(m.min) : '') + '</div>'; }).join(''), false);
+}
+var spa = { who: '', list: null, story: '' };
+function spAdmin() {
+var s = adm.kt && (adm.kt.s || adm.kt.name), nm = typeof s === 'string' ? s : (s && s.name) || '';
+if (spa.who !== nm) spa = { who: nm, list: null, story: '' };
+var b = '<div class="pl-note">合格が3人そろうと、後輩の画面に「先輩の足あと」（人数と平均だけ・名前なし）が出ます。</div>' +
+(spa.list || []).map(function (x) { return '<div class="gr-li">' + esc(x.ym) + '　' + esc(x.school) + '　<b>' + esc(x.result) + '</b>' + (x.ok ? '　体験記の許可 ' + esc(x.ok) : '') + '</div>'; }).join('') +
+'<input id="sp-school" class="pl-in" placeholder="学校・学部（例：四日市南　普通科）"><input id="sp-ym" class="pl-in" type="month"><div class="pl-chips"><button onclick="spSend(\'save\',\'合格\')">🌸 合格を記録</button><button onclick="spSend(\'save\',\'不合格\')">不合格を記録</button><button onclick="spSend(\'story\')">📝 合格体験記の下書きを作る</button></div>' +
+(spa.story ? '<textarea class="pl-in" style="height:320px;font-size:13px;line-height:1.7" readonly onclick="this.select()">' + esc(spa.story) + '</textarea><div class="pl-note">押すと全部えらべます。気持ちの部分は本人に聞いて入れてください。外に出すのは、本人と保護者の許可を取ってから。</div>' : '');
+return secBox('sp-admin', '🌸 受験の結果・合格体験記', '', b, false);
+}
+function spSend(op, result) {
+var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+call('senpaiAdmin', { token: state.token, student: spa.who, op: op, result: result || '', school: v('sp-school'), ym: v('sp-ym') }, function (r) {
+if (!r || !r.ok) { toast((r && r.error) || 'できませんでした'); return; }
+spa.list = r.list; if (r.story) spa.story = r.story;
+toast(op === 'save' ? '記録しました' : '下書きができました'); renderAdmin();
+});
+}
+function kbInfo(name) {
+var dx = state.data.kids.dex, i = String(dx.names || '').split(',').indexOf(name), m = (dx.have || {})[name] || {};
+return { icon: String(dx.icons || '').split(',')[i] || '⭐', img: m.img || '', img2: m.img2 || '' };
+}
+function kbCard() {
+var dx = (state.data.kids || {}).dex, b = dx && dx.buddy;
+if (!b || !Object.keys(dx.have || {}).length) return '';
+var w = dx.theme.whoWord || 'おともだち', me = !state.data.viewer;
+if (!b.name) return me ? '<div class="card pl-card"><div class="pl-ttl">💗 あいぼうを えらぼう</div><div class="pl-note">しゃしんを おくるたびに なかよくなるよ。' + (dx.theme.id === 'ポケモン' ? b.need + 'まいで しんかする 子も いるよ！' : '') + '</div><button class="pl-btn go kd-r" onclick="kbPick()">えらぶ</button></div>' : '';
+var i = kbInfo(b.name), hs = '';
+for (var k = 0; k < 5; k++) hs += k < (b.evo || !b.lv ? b.hearts : 5) ? '❤️' : '🤍';
+return '<div class="card pl-card"><div class="kb"><div class="fc">' + kdFace(b.name, i.icon, 78, i.img, i.img2) + '</div><div style="flex:1;min-width:0"><div class="pl-ttl kd-r">' + esc(b.name) + '<small>あいぼう</small></div><div class="hr">' + hs + '</div>' +
+'<div class="pl-note">' + (b.ready ? '✨ しんか できるよ！' : b.evo ? 'あと <b>' + b.left + '</b>まいで しんか！' : '💗 なかよしレベル ' + b.lv + '　あと ' + b.left + 'まいで アップ') + '</div></div></div>' +
+(me ? (b.ready ? '<button class="pl-btn go kd-r" onclick="kbSend(\'evolve\')">✨ しんか させる！</button>' : '') + '<button class="pl-btn sub" onclick="kbPick()">' + (b.ready || b.got ? 'ほかの子に かえる（なかよしは 0から）' : 'ほかの子に かえる') + '</button>' : '') + '</div>';
+}
+function kbPick() {
+var dx = state.data.kids.dex, can = (dx.buddy && dx.buddy.can) || [], ns = Object.keys(dx.have);
+ns.sort(function (a, b) { return (can.indexOf(b) >= 0) - (can.indexOf(a) >= 0) || dx.have[b].o - dx.have[a].o; });
+plSheet('<div class="pl-ttl kd-r">だれを あいぼうに する？</div><div class="kb-grid">' + ns.map(function (n) {
+var i = kbInfo(n); return '<button onclick="kbSend(\'pick\',' + plArg(n) + ')">' + kdFace(n, i.icon, 56, i.img, i.img2) + '<br>' + esc(n) + '<small>' + (can.indexOf(n) >= 0 ? 'しんか できる' : '') + '</small></button>'; }).join('') + '</div>');
+}
+var kbBusy = false;
+function kbSend(op, name) {
+if (kbBusy) return;
+kbBusy = true; plSheetClose();
+var who = whoNow();
+call('kidsBuddy', { token: state.token, op: op, name: name || '', month: state.data.kids.month }, function (r) {
+kbBusy = false;
+if (who !== whoNow()) return;
+if (!r || !r.ok) { toast((r && r.error) || 'できなかったよ'); return; }
+state.data.kids = r.kids; lcSaveData(); render();
+if (r.evo) kdPop('<div class="big">' + kdFace(r.evo.name, r.evo.icon, 150, r.evo.img, r.evo.img2) + '</div><h3 class="kd-r">おめでとう！</h3><p>' + esc(r.evo.from) + 'は <b>' + esc(r.evo.name) + '</b>に しんかした！</p><p style="font-size:13px">ずかんに くわわったよ（' + esc(r.evo.from) + 'も ずかんに いるよ）</p><button class="ok kd-r" onclick="kdPopClose()">やったー！</button>', true);
+else toast(name + 'が あいぼうに なったよ！');
+}, function () { kbBusy = false; toast('つうしん できなかったよ。もういちど おしてね'); });
+}
+var hv = { req: '', data: null, sec: 0, busy: false, stamp: '', from: '', text: '', au: null, on: '' };
+var HV_STAMPS = ['💮', '👏', '🌟', '💖', '💪', '🎉'], HV_FROM = ['おかあさん', 'おとうさん', 'おばあちゃん', 'おじいちゃん', 'おうちのひと'];
+function hvCard() {
+var l = (state.data.kids || {}).home || [], parent = jpDevRole() === 'parent';
+var h = l.length ? '<div class="card pl-card"><div class="pl-ttl kd-r">💌 おうちの人から' + (l.some(function (x) { return !x.seen; }) && !parent ? '<small style="color:var(--danger)">NEW</small>' : '') + '</div>' + l.slice(0, 3).map(function (x) {
+return '<div class="hv"><div class="st">' + (x.stamp || '💬') + '</div><div class="tx">' + esc(x.text || (x.voice ? 'こえの メッセージ' : 'がんばったね！')) + '<small>' + esc(x.from) + '　' + esc(x.day) + (parent && x.seen ? '　見ました ✓' : '') + '</small></div>' +
+(x.voice ? '<button class="hv-b" onclick="hvPlay(\'' + x.id + '\')">' + (hv.on === x.id ? '■ とめる' : '▶ きく') + '</button>' : '') + '</div>'; }).join('') + '</div>' : '';
+if (l.length && !parent && !state.data.viewer && !l[0].seen && !l[0].voice) { l[0].seen = true; setTimeout(function () { call('homeMsg', { token: state.token, op: 'seen', id: l[0].id, pdev: jpDevRole() }, function () {}, function () {}); }, 3000); }
+return h + '<button class="pl-btn sub" style="margin:0 0 12px" onclick="hvOpen()">💌 おうちの方へ：スタンプや声を送る</button>';
+}
+function hvForm() {
+var ch = function (list, cur, k, big) { return '<div class="pl-chips">' + list.map(function (x) { return '<button class="' + (cur === x ? 'on' : '') + '"' + (big ? ' style="font-size:24px"' : '') + ' onclick="hvSet(\'' + k + '\',' + plArg(x) + ')">' + x + '</button>'; }).join('') + '</div>'; };
+return '<div class="pl-ttl">💌 お子さんへ送る</div><div class="pl-note">お子さんの画面のいちばん上に届きます。</div>' + ch(HV_FROM, hv.from, 'from') + ch(HV_STAMPS, hv.stamp, 'stamp', true) +
+'<input id="hv-text" class="pl-in" maxlength="60" placeholder="ひとこと（ひらがながおすすめ・なくてもOK）" value="' + esc(hv.text) + '" oninput="hv.text=this.value">' +
+'<button class="pl-btn sub" onclick="hvRec()">' + (hv.data ? '🎤 声を入れました（' + hv.sec + '秒）　録り直す' : '🎤 声を録音する（30秒まで）') + '</button>' +
+'<button class="pl-btn go" onclick="hvSend()">' + (hv.busy ? '送っています…' : '送る') + '</button>';
+}
+function hvOpen() { if (!hv.from) hv.from = plGet('hvfrom') || ''; plSheet(hvForm()); }
+function hvSet(k, v) { hv[k] = hv[k] === v ? '' : v; if (k === 'from') plPut('hvfrom', hv.from || null); hvOpen(); }
+function hvRec() {
+if (!(jpWrapped() && jpCaps.indexOf('piano') >= 0)) { toast('録音は、ホーム画面のアイコンから開くとできます'); return; }
+hv.req = 'v' + Date.now().toString(36);
+plSheetClose();
+jpPost({ jp: 'pianoRec', id: hv.req, icon: 'voice', title: 'おうちの人の こえ', score: '', max: 30 });
+}
+function hvReply(d) {
+if (!hv.req || d.id !== hv.req) return false;
+hv.req = '';
+if (d.jp === 'pianoRecDone' && typeof d.data === 'string' && d.data) { hv.data = d.data; hv.sec = d.sec || 0; }
+else if (d.jp === 'pianoRecErr') toast(d.error || '録音できませんでした');
+hvOpen();
+return true;
+}
+function hvSend() {
+if (hv.busy) return;
+if (!hv.stamp && !hv.text.trim() && !hv.data) { toast('スタンプ・ひとこと・声の どれかを入れてください'); return; }
+hv.busy = true; hvOpen();
+var who = whoNow();
+call('homeMsg', { token: state.token, op: 'send', from: hv.from, stamp: hv.stamp, text: hv.text.trim(), data: hv.data || '', sec: hv.sec }, function (r) {
+hv.busy = false;
+if (who !== whoNow()) return;
+if (!r || !r.ok) { toast((r && r.error) || '送れませんでした'); hvOpen(); return; }
+hv.stamp = ''; hv.text = ''; hv.data = null; hv.sec = 0;
+state.data.kids.home = r.home; lcSaveData(); plSheetClose(); render(); toast('届けました 💌');
+}, function () { hv.busy = false; toast('通信できませんでした。もう一度「送る」を押してください'); hvOpen(); });
+}
+function hvStop() { hv.on = ''; if (hv.au) try { hv.au.pause(); } catch (e) {} }
+function hvPlay(id) {
+if (hv.on === id) { hvStop(); render(); return; }
+hvStop();
+if (!hv.au) { hv.au = new Audio(); hv.au.addEventListener('ended', function () { if (hv.au.src !== kp.silent) { hv.on = ''; render(); } }); }
+try { hv.au.src = pnSilent(); var p = hv.au.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+hv.on = id; render(); toast('よみこんでいるよ…');
+var who = whoNow();
+call('homeMsg', { token: state.token, op: 'audio', id: id, pdev: jpDevRole() }, function (r) {
+if (who !== whoNow() || hv.on !== id) return;
+if (!r || !r.ok) { toast((r && r.error) || 'こえを よみこめなかったよ'); hvStop(); render(); return; }
+(state.data.kids.home || []).forEach(function (x) { if (x.id === id && jpDevRole() !== 'parent' && !state.data.viewer) x.seen = true; });
+hv.au.src = 'data:' + r.mime + ';base64,' + r.data;
+var q = hv.au.play(); if (q && q.catch) q.catch(function () { toast('もういちど ▶ を おしてね'); hvStop(); render(); });
+}, function () { hvStop(); render(); toast('つうしん できなかったよ'); });
 }
 </script>
 <style>
@@ -14062,7 +14272,7 @@ h += '<div class="kt-alert"><span class="kt-flag">' + esc(a.tag) + '</span>' + e
 });
 h += '</div>';
 h += admKarteWork() + admKarteKoko() + admKarteTeiki() + admKarteSeiseki() +
-admKarteQuiz() + admKarteSkill() + admKarteKakomon() + admKarteMemo();
+admKarteQuiz() + admKarteSkill() + admKarteKakomon() + admKarteMemo() + (typeof spAdmin === 'function' ? spAdmin() : '');
 return h;
 }
 function admKarteWork() {

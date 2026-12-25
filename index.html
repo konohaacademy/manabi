@@ -314,11 +314,11 @@ function prEl(id) { return document.getElementById(id); }
 function prEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function prOpen(d) {
   if (pr) prQuit(true);
-  pr = { id: d.id, max: Math.max(30, Math.min(600, Number(d.max) || 300)), stream: null, rec: null, chunks: [],
+  pr = { id: d.id, max: Math.max(10, Math.min(600, Number(d.max) || 300)), stream: null, rec: null, chunks: [],
          blob: null, mime: '', sec: 0, t0: 0, tick: 0, ac: null, an: null, audio: null, wake: null };
-  prEl('pr-t').textContent = '🎹 ' + String(d.title || '').slice(0, 40);
+  prEl('pr-t').textContent = (d.icon === 'voice' ? '🎤 ' : '🎹 ') + String(d.title || '').slice(0, 40);
   var sc = /^https:\/\/drive\.google\.com\//.test(d.score || '') ? d.score : '';
-  prEl('pr-sc').innerHTML = sc ? '<img src="' + prEsc(sc) + '" alt="がくふ">' : '<div class="no">🎹</div>';
+  prEl('pr-sc').innerHTML = sc ? '<img src="' + prEsc(sc) + '" alt="がくふ">' : '<div class="no">' + (d.icon === 'voice' ? '🎤' : '🎹') + '</div>';
   prEl('pr').style.display = 'flex';
   prIdle('じゅんびが できたら あかい ボタンを おしてね');
 }
