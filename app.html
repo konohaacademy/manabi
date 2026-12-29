@@ -9373,6 +9373,7 @@ return;
 if (!state.data) return;
 clearInterval(jpGoTimer);
 jpGoWant = null;
+if (w.go === 'timer') { switchTab('week'); setTimeout(function () { plusUI('tmOpen'); }, 300); return; }
 var ok = TABS.some(function (t) { return t.id === w.go && t.has(state.data); });
 if (w.at) jpFocusSet(w.at);
 if (ok) switchTab(w.go);
@@ -10087,10 +10088,36 @@ font-weight: 800; background: var(--accent); color: #fff; text-align: center; te
 .hv .st { font-size: 38px; line-height: 1; } .hv .tx { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; } .hv .tx small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
 .hv-b { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 11px 16px; background: #EA580C; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
 .pl-in { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; font-family: inherit; }
+.tm-room { margin-top: 10px; } .tm-p { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.tm-p span { color: var(--sub); flex: 1 1 auto; } .tm-p em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; } .tm-p.me b { color: #EA580C; }
+.tm-plan { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; background: #F5F7FB; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+.tm-plan div { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; } .tm-plan button { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: var(--accent); font-weight: 800; border-radius: 999px; padding: 9px 16px; font-family: inherit; font-size: 14px; }
+.tm-full { position: fixed; inset: 0; z-index: 1040; background: #141B34; color: #fff; overflow-y: auto; }
+.tm-full .in { max-width: 480px; min-height: 100%; margin: 0 auto; box-sizing: border-box; padding: calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.tm-full .sub { text-align: center; font-size: 20px; font-weight: 800; margin-top: 4vh; } .tm-full .ck { text-align: center; font-size: 76px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tm-full .st { text-align: center; font-size: 14px; color: #FFD54F; min-height: 22px; } .tm-full .nt { font-size: 12.5px; color: #B9C2E4; line-height: 1.7; margin-top: 18px; text-align: center; }
+.tm-full .rm { margin-top: 26px; } .tm-full .tm-p { border-color: rgba(255,255,255,.18); } .tm-full .tm-p span { color: #B9C2E4; }
+.tm-pill { position: fixed; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 55; background: #141B34; color: #fff; border-radius: 999px; padding: 11px 16px; font-size: 14px; box-shadow: 0 3px 12px rgba(0,0,0,.3); cursor: pointer; }
+.tm-pill b { font-variant-numeric: tabular-nums; } .tm-pill small { color: #FFD54F; margin-left: 6px; }
+.tm-view { position: fixed; inset: 0; z-index: 1050; background: #fff; display: flex; flex-direction: column; }
+.tm-view .top { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; background: #141B34; color: #fff; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+.tm-view .top span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .tm-view .top b { font-variant-numeric: tabular-nums; }
+.tm-view .top button { border: 0; border-radius: 8px; padding: 9px 12px; font-weight: 800; background: #fff; color: #141B34; font-family: inherit; }
+.tm-view iframe { flex: 1 1 auto; width: 100%; border: 0; } .tm-view > a { flex: 0 0 auto; text-align: center; font-size: 12px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); color: var(--sub); }
+.tm-day { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; } .tm-day small { color: var(--sub); }
+.tm-day button { border: 0; background: #EEF0FA; border-radius: 999px; padding: 7px 12px; margin: 2px 4px 2px 0; font-size: 13px; font-family: inherit; color: var(--text); }
+.tm-time { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .tm-time input { flex: 1 1 0; min-width: 0; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-family: inherit; }
+.tm-opt { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 12px 0 0; }
+.sr-wrap { overflow-x: auto; margin-top: 10px; } table.sr { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 900px; } .sr th, .sr td { border: 1px solid var(--line); padding: 4px; vertical-align: middle; }
+.sr th { background: #F5F7FB; } .sr th.now { background: #FFE9D6; } .sr .nm { font-weight: 700; white-space: nowrap; position: sticky; left: 0; background: #fff; } .sr .nm small { display: block; color: var(--sub); font-weight: 400; }
+.sr textarea { width: 100%; min-width: 92px; box-sizing: border-box; border: 1px solid transparent; background: transparent; resize: none; font-size: 13px; font-family: inherit; line-height: 1.35; padding: 4px; } .sr textarea:focus { border-color: var(--accent); background: #fff; } .sr textarea.ed { background: #FFF3C4; }
+.sr .wk { white-space: nowrap; text-align: center; } .sr-re { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-family: inherit; }
+.sr-bulk { margin-top: 10px; font-size: 13px; line-height: 2.6; } .sr-bulk button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; margin-right: 3px; font-family: inherit; } .sr-bulk button.on, .sr-bulk button.go { background: var(--accent); color: #fff; } .sr-bulk input { font-size: 14px; padding: 7px; border: 1px solid var(--line); border-radius: 8px; width: 170px; margin: 0 6px; }
 </style>
 <script>
 function plusReset() {
-tm.data = null; tm.at = 0; tm.busy = false; tm.pick = ''; clearInterval(tm.h); tm.h = null;
+tm.data = null; tm.at = 0; tm.busy = false; tm.pick = ''; tm.run = undefined; tm.full = false; tm.wait = false; tm.msg = ''; tm.beat = 0; tmp.on = {};
+tmDrop('tm-full'); tmDrop('tm-pill'); tmDrop('tm-view'); tmWakeOff();
 sim.add = {}; sim.goal = null; sim.open = '';
 gr = { rep: null, month: '', year: null, busy: '', sp: undefined };
 hv.req = ''; hv.data = null; hv.busy = false; hvStop();
@@ -10169,94 +10196,328 @@ steps.join('') + (cn ? tzcTicketLine(c) : '') + (fin ? '<div class="pl-note">�
 }
 function plAttr(s) { return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function plArg(s) { return plAttr(JSON.stringify(String(s))); }
-var tm = { data: null, at: 0, busy: false, pick: '', h: null };
-function tmRun() { return plGet('timer'); }
+var tm = { data: null, at: 0, busy: false, pick: '', h: null, run: undefined, full: false, wake: null, wakeNg: false, msg: '', why: '', beat: 0, saved: 0, wait: false };
+var TM_MAX = 180 * 60000, TM_ASK = 60 * 60000, TM_GAP = 5000, TM_STOP_TABS = { minna: 1, tdex: 1 }, TM_LONG = 30 * 60000;
+function tmRun() {
+if (tm.run === undefined) {
+var r = plGet('timer');
+if (r && r.v !== 2) r = { v: 2, at: r.at, sub: r.sub, acc: Math.min(TM_MAX, Math.max(0, Date.now() - r.at)), last: Date.now(), off: 0, n: 0, gone: 0, ask: 0 };
+tm.run = r;
+}
+return tm.run;
+}
+function tmKeep(r) { tm.run = r; tm.saved = Date.now(); plPut('timer', r); }
+function tmStep(r, now, vis, go) {
+if (!vis) { if (!r.off) r.off = Math.max(r.last, Math.min(now, r.last + TM_GAP)); return r; }
+var from = r.off || (now - r.last > TM_GAP ? r.last : 0);
+if (from) {
+var g = now - from;
+if (g >= 3000) { r.n++; r.gone += g; r.back = g; }
+r.off = 0;
+} else if (go && now > r.last) r.acc = Math.min(TM_MAX, r.acc + now - r.last);
+r.last = now;
+return r;
+}
+function tmVisible() { return document.visibilityState !== 'hidden'; }
+function tmGoing(r) {
+if (tm.wait || r.acc >= TM_MAX) return false;
+return tm.full || !!document.getElementById('tm-view') || !TM_STOP_TABS[typeof activeTab === 'string' ? activeTab : ''];
+}
 function tmLoad(done) {
 if (tm.busy) { if (done) done(); return; }
 tm.busy = true;
 var who = whoNow();
 call('timer', { token: state.token, op: 'status' }, function (r) {
 tm.busy = false;
-if (who === whoNow() && r && r.ok) { tm.data = r; tm.at = Date.now(); tmPaint(); }
+if (who === whoNow() && r && r.ok) tmGot(r);
 if (done) done();
 }, function () { tm.busy = false; if (done) done(); });
 }
+function tmGot(r) { tm.data = r; tm.at = Date.now(); tmPaint(); tmFullPaint(); }
 function tmFmt(ms) {
 var s = Math.max(0, Math.floor(ms / 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
 return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60);
 }
 function tmH(min) { return min >= 60 ? Math.floor(min / 60) + '時間' + (min % 60 ? min % 60 + '分' : '') : min + '分'; }
+function tmRoomHtml(list) {
+var secret = 0, h = '';
+list.forEach(function (x) {
+if (!x.n && !x.me) { secret++; return; }
+h += '<div class="tm-p' + (x.me ? ' me' : '') + '"><b>' + (x.me ? 'あなた' : esc(x.n) + 'さん') + '</b><span>' + esc(x.sub || '') + '</span><em>' + (x.min ? tmH(x.min) : '始めたところ') + '</em></div>';
+});
+if (secret) h += '<div class="tm-p"><b>' + (h ? 'ほか' : '') + secret + '人</b><span>勉強中</span></div>';
+return h;
+}
 function tmCard() {
 if (!state.data || state.data.stage === '小学') return '';
 return '<div class="card pl-card" id="tm-box">' + tmInner() + '</div>';
 }
 function tmInner() {
-var r = tmRun(), x = tm.data, now = x ? x.now : 0;
-var room = now ? '👥 ' + (r ? 'ほかに' : 'いま') + now + '人が勉強中' : '';
-var h = '<div class="pl-ttl">⏱ 勉強タイマー<small>' + room + '</small></div>';
+var r = state.as ? null : tmRun(), x = tm.data, room = (x && x.room || []).filter(function (p) { return !p.me; });
+var h = '<div class="pl-ttl">📖 オンライン自習室<small>' + (room.length ? '👥 いま' + room.length + '人' : '') + '</small></div>';
+if (room.length) h += '<div class="tm-room">' + tmRoomHtml(room) + '</div>';
 if (r) {
-if (!tm.h) tm.h = setInterval(tmTick, 1000);
-h += '<div class="tm-clock" id="tm-clock">' + tmFmt(Date.now() - r.at) + '</div>' +
-'<div class="pl-note" style="text-align:center">' + esc(r.sub) + 'を勉強中。画面を閉じても計っています</div>' +
-'<button class="pl-btn" onclick="tmStop()">■ おわる</button>';
+h += '<button class="pl-btn go" onclick="tmFull(true)">' + esc(r.sub) + 'のタイマー画面へ</button>';
 } else {
 var subs = ((state.data.photoSubjects || []).length ? state.data.photoSubjects : ['国語', '数学', '英語', '理科', '社会']).slice(0, 8);
 h += '<div class="pl-chips">' + subs.map(function (s) {
 return '<button class="' + (tm.pick === s ? 'on' : '') + '" onclick="tmPick(' + plArg(s) + ')">' + esc(s) + '</button>'; }).join('') + '</div>' +
-(tm.pick ? '<button class="pl-btn go" onclick="tmStart()">▶ ' + esc(tm.pick) + 'をはじめる</button>' : '<div class="pl-note">教科をえらぶと始められます。' + (now ? '' : 'はじめると、みんなの画面に「勉強中」の人数が出ます（名前は出ません）。') + '</div>');
+(tm.pick ? '<button class="pl-btn go" onclick="tmStart()">▶ ' + esc(tm.pick) + 'をはじめる</button>'
+: '<div class="pl-note">教科をえらぶと始められます。タイマーは、この画面を開いているあいだだけ進みます。</div>');
+}
+if (x && x.plan) {
+var t = x.plan.days[x.dow], any = x.plan.days.some(function (d) { return d; });
+h += '<div class="tm-plan"><div><b>🕒 家で勉強する時間</b><br>' + (any ? '今日は ' + (t ? '<b>' + esc(t) + '</b>' : 'なし') : 'まだ決めていません。決めた時間に知らせが届きます') + '</div>' +
+'<button onclick="tmPlan()">' + (any ? '直す' : '決める') + '</button></div>';
 }
 if (x && (x.week || x.last)) {
 var mx = Math.max.apply(null, x.days.concat([30]));
 h += '<div class="tm-bars">' + x.days.map(function (v, i) {
 return '<div class="' + (i === x.dow ? 'now' : '') + '">' + (v || '') + '<i style="height:' + Math.round(v / mx * 48) + 'px"></i>' + '月火水木金土日'.charAt(i) + '</div>'; }).join('') + '</div>' +
-'<div class="pl-note">今週 <b>' + tmH(x.week) + '</b>（今日 ' + tmH(x.today) + '）　先週 ' + tmH(x.last) +
+'<div class="pl-note">今週 <b>' + tmH(x.week) + '</b>（今日 ' + tmH(x.today) + '）　先週 ' + tmH(x.last) + (x.away ? '　画面を離れた ' + x.away + '回' : '') +
 (x.subjects.length ? '<br>' + x.subjects.slice(0, 5).map(function (s) { return esc(s.s) + ' ' + tmH(s.min); }).join('・') : '') + '</div>';
 }
 return h;
 }
 function tmPaint() { var el = document.getElementById('tm-box'); if (el) el.innerHTML = tmInner(); }
-function tmTick() {
-var r = tmRun(), el = document.getElementById('tm-clock');
-if (!r) { clearInterval(tm.h); tm.h = null; return; }
-if (el) el.textContent = tmFmt(Date.now() - r.at);
+function tmLayer(id, cls) {
+var el = document.getElementById(id);
+if (el) return el;
+el = document.createElement('div'); el.id = id; el.className = cls;
+document.body.appendChild(el);
+return el;
 }
+function tmDrop(id) { var el = document.getElementById(id); if (el && el.parentNode) el.parentNode.removeChild(el); }
+function tmFull(on) { tm.full = !!on; tmFullPaint(); }
+function tmFullPaint() {
+var r = state.data && !state.as ? tmRun() : null;
+if (!r) { tmDrop('tm-full'); tmDrop('tm-pill'); return; }
+if (!tm.full) {
+tmDrop('tm-full');
+var p = tmLayer('tm-pill', 'tm-pill');
+p.onclick = function () { tmViewClose(); tmFull(true); };
+p.innerHTML = '⏱ ' + esc(r.sub) + ' <b id="tm-c2">' + tmFmt(r.acc) + '</b><small id="tm-s2"></small>';
+tmClock();
+return;
+}
+tmDrop('tm-pill');
+var room = tm.data && tm.data.room || [], others = room.filter(function (x) { return !x.me; });
+tmLayer('tm-full', 'tm-full').innerHTML = '<div class="in"><div class="sub">' + esc(r.sub) + '</div><div class="ck" id="tm-clock">' + tmFmt(r.acc) + '</div>' +
+'<div class="st" id="tm-st"></div>' +
+(tm.wait ? '<button class="pl-btn go" onclick="tmStill()">✋ まだ勉強中</button>' : '') +
+'<div class="nt">この画面を離れると止まります。教材は下のボタンから開けば進みます。' + (tm.wakeNg ? '<br>⚠ 画面が自動で消えると止まります。端末の設定で「自動ロック」を長くしてください。' : '') + '</div>' +
+'<button class="pl-btn sub" onclick="tmFull(false)">📚 アプリの教材を開く</button>' +
+'<button class="pl-btn" onclick="tmStop()">■ おわって記録する</button>' +
+'<div class="rm"><b>👥 自習室' + (others.length ? '　いま' + (others.length + 1) + '人' : '') + '</b>' + (others.length ? tmRoomHtml(others) : '<div class="tm-p"><span>いまは あなただけ。先に始めた人が、だれかのきっかけになります</span></div>') + '</div></div>';
+tmClock();
+}
+function tmClock() {
+var r = tmRun(), f = function (id, t) { var el = document.getElementById(id); if (el) el.textContent = t; };
+if (!r) return;
+var stop = r.acc >= TM_MAX ? '3時間たちました。いちど記録して、休もう' : tm.wait ? tm.why : !tmGoing(r) ? 'このタブでは止まっています' : '';
+f('tm-clock', tmFmt(r.acc)); f('tm-c2', tmFmt(r.acc)); f('tm-c3', '⏱ ' + tmFmt(r.acc));
+f('tm-st', stop || tm.msg || (r.n ? '画面を離れた ' + r.n + '回（' + tmH(Math.max(1, Math.round(r.gone / 60000))) + '）' : '集中できています'));
+f('tm-s2', stop ? '停止中' : '');
+}
+function tmTick() {
+if (!state.token || !state.data || state.as || state.data.stage === '小学') return;
+var r = tmRun();
+if (!r) return;
+var now = Date.now(), n0 = r.n;
+tmStep(r, now, tmVisible(), tmGoing(r));
+if (!tmVisible()) return;
+if (r.n !== n0) {
+tm.msg = tmFmt(r.back) + ' 離れていたので、そのあいだは止めました';
+setTimeout(function () { tm.msg = ''; }, 8000);
+if (r.back >= TM_LONG) { tm.wait = true; tm.full = true; tm.why = '前のタイマーが残っています。続けますか？'; tmFullPaint(); }
+tmKeep(r); tmWake();
+}
+if (!tm.wait && r.acc - r.ask >= TM_ASK && r.acc < TM_MAX) { tm.wait = true; tm.full = true; tm.why = '1時間たちました。続けているなら押してね'; tmFullPaint(); }
+if (!document.getElementById('tm-full') && !document.getElementById('tm-pill')) { tmFullPaint(); tmWake(); }
+if (now - tm.saved > TM_GAP) tmKeep(r);
+if (now - tm.beat > 150000 && !tm.wait && r.acc < TM_MAX) tmBeat('beat');
+tmClock();
+}
+function tmStill() { var r = tmRun(); tm.wait = false; if (r) { r.ask = r.acc; r.last = Date.now(); tmKeep(r); } tmFullPaint(); }
+function tmBeat(op) {
+var r = tmRun(), who = whoNow();
+if (!r) return;
+tm.beat = Date.now();
+google.script.run.withSuccessHandler(function (v) { if (who === whoNow() && v && v.ok && tmRun()) tmGot(v); }).withFailureHandler(function () {})
+.apiCall({ action: 'timer', op: op, token: state.token, as: '', subject: r.sub, min: Math.floor(r.acc / 60000) });
+}
+function tmWake() {
+if (!tmRun() || !tmVisible()) return;
+if (!navigator.wakeLock) { if (!tm.wakeNg) { tm.wakeNg = true; tmFullPaint(); } return; }
+if (tm.wake && !tm.wake.released) return;
+navigator.wakeLock.request('screen').then(function (w) { if (tmRun()) { tm.wake = w; tm.wakeNg = false; } else w.release(); })
+.catch(function () { if (!tm.wakeNg) { tm.wakeNg = true; tmFullPaint(); } });
+}
+function tmWakeOff() { if (tm.wake) { try { tm.wake.release(); } catch (e) {} tm.wake = null; } }
 function tmPick(s) { tm.pick = s; tmPaint(); }
 function tmStart() {
 if (state.as) { toast('先生として見ているので、始められません'); return; }
-plPut('timer', { at: Date.now(), sub: tm.pick });
-tmPaint();
-call('timer', { token: state.token, op: 'start' }, function (r) { if (r && r.ok) { tm.data = r; tmPaint(); } }, function () {});
+if (!tm.pick || tmRun()) return;
+var now = Date.now();
+tmKeep({ v: 2, at: now, sub: tm.pick, acc: 0, last: now, off: 0, n: 0, gone: 0, ask: 0 });
+tm.wait = false; tm.msg = ''; tm.full = true;
+tmPaint(); tmFullPaint(); tmWake(); tmBeat('start');
 }
-function tmStop() {
-var r = tmRun();
-if (!r) return;
-var min = Math.floor((Date.now() - r.at) / 60000);
-if (min >= 180) {
-plSheet('<div class="pl-ttl">⏱ 止めわすれかな？</div><div class="pl-note">3時間をこえています。ほんとうに勉強したのは どのくらい？</div><div class="pl-chips">' +
-[30, 60, 90, 120, 180].map(function (m) { return '<button onclick="tmSave(' + m + ')">' + tmH(m) + '</button>'; }).join('') + '<button onclick="tmSave(0)">記録しない</button></div>');
-return;
-}
-tmSave(min);
-}
+function tmStop() { var r = tmRun(); if (r) { tmTick(); tmSave(Math.floor(r.acc / 60000)); } }
 function tmSave(min) {
 var r = tmRun();
-plSheetClose();
-if (!r) return;
-if (tm.busy) return;
+if (!r || tm.busy) return;
 tm.busy = true;
 var who = whoNow();
-call('timer', { token: state.token, op: 'stop', at: r.at, min: min, subject: r.sub }, function (v) {
+call('timer', { token: state.token, op: 'stop', at: r.at, min: min, subject: r.sub, away: r.n, gone: Math.round(r.gone / 60000) }, function (v) {
 tm.busy = false;
 if (who !== whoNow()) return;
 if (!v || !v.ok) {
 toast((v && v.error) || '記録できませんでした');
-if (v && /古すぎる/.test(v.error || '')) { plPut('timer', null); tmPaint(); }
+if (v && /古すぎる/.test(v.error || '')) tmEnd();
 return;
 }
-plPut('timer', null); tm.data = v; tm.at = Date.now();
+tmEnd(); tmGot(v);
 toast(min ? esc(r.sub) + ' ' + tmH(min) + '！ おつかれさま' : '1分たっていないので、記録していません');
-tmPaint();
-}, function () { tm.busy = false; toast('つうしんできませんでした。もう一度「おわる」を押してください'); });
+}, function () { tm.busy = false; toast('つうしんできませんでした。もう一度「おわって記録する」を押してください'); });
+}
+function tmEnd() { tmKeep(null); tm.full = false; tm.wait = false; tmWakeOff(); tmViewClose(); tmFullPaint(); tmPaint(); }
+function tmEmbed(url) {
+var u = String(url || ''), m;
+if (/^https:\/\/docs\.google\.com\/forms\//.test(u)) return u.split('#')[0].replace(/([?&])embedded=true&?/, '$1') + (u.indexOf('?') < 0 ? '?' : '&') + 'embedded=true';
+m = u.match(/^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/);
+if (m) { var t = u.match(/[?&](?:t|start)=(\d+)/); return 'https://www.youtube.com/embed/' + m[1] + '?playsinline=1&rel=0' + (t ? '&start=' + t[1] : ''); }
+m = u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[^#]*&)?id=)([\w-]{20,})/);
+if (m && !/export=download/.test(u)) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+if (/^https:\/\/konohaacademy\.github\.io\/library\//.test(u)) return u;
+return '';
+}
+function tmView(url, embed, title) {
+tm.full = false; tmFullPaint();
+var el = tmLayer('tm-view', 'tm-view');
+el.innerHTML = '<div class="top"><button onclick="tmViewClose()">‹ もどる</button><span>' + esc(title || '教材') + '</span><b id="tm-c3"></b></div>' +
+'<iframe src="' + plAttr(embed) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+'<a href="' + plAttr(url) + '" target="_blank" rel="noopener" data-out="1">開かないときは、別の画面で開く（タイマーは止まります）</a>';
+tmClock();
+}
+function tmViewClose() {
+if (!document.getElementById('tm-view')) return;
+tmDrop('tm-view');
+if (typeof qtCheck === 'function') setTimeout(function () { qtCheck(true); }, 800);
+}
+document.addEventListener('click', function (e) {
+var a = e.target && e.target.closest && e.target.closest('a[href]');
+if (!a || a.getAttribute('data-out') || !state.data || state.as || !tmRun()) return;
+var em = tmEmbed(a.href);
+if (!em) return;
+e.preventDefault();
+tmView(a.href, em, a.getAttribute('data-qt') || '');
+}, true);
+document.addEventListener('visibilitychange', function () {
+tmTick();
+var r = state.data && !state.as ? tmRun() : null;
+if (r) { tmKeep(r); tmWake(); }
+});
+setInterval(tmTick, 1000);
+function tmOpen() {
+if (tmRun()) { tmFull(true); return; }
+var el = document.getElementById('tm-box');
+if (el) el.scrollIntoView({ block: 'center' });
+tmLoad();
+}
+var tmp = { on: {}, s: '19:00', e: '20:30' };
+function tmPlan() { tmp.on = {}; tmPlanPaint(); }
+function tmPlanPaint() {
+var x = tm.data && tm.data.plan;
+if (!x) return;
+plSheet('<div class="pl-ttl">🕒 家で勉強する時間</div><div class="pl-note">決めた時間になると、この端末に知らせます（数分ずれることがあります）。先生も見て、直すことがあります。</div>' +
+x.days.map(function (d, i) {
+return '<div class="tm-day"><b>' + '月火水木金土日'.charAt(i) + '</b><span>' + (d ? d.split('、').map(function (s, j) {
+return '<button onclick="tmPlanDel(' + i + ',' + j + ')">' + esc(s) + ' ✕</button>'; }).join('') : '<small>なし</small>') + '</span></div>'; }).join('') +
+'<div class="gr-sec">時間を足す</div><div class="pl-chips">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+return '<button class="' + (tmp.on[i] ? 'on' : '') + '" onclick="tmPlanDay(' + i + ')">' + '月火水木金土日'.charAt(i) + '</button>'; }).join('') + '</div>' +
+'<div class="tm-time"><input type="time" step="300" value="' + tmp.s + '" onchange="tmp.s=this.value"> 〜 <input type="time" step="300" value="' + tmp.e + '" onchange="tmp.e=this.value"></div>' +
+'<button class="pl-btn go" onclick="tmPlanAdd()">えらんだ曜日に足す</button>' +
+'<label class="tm-opt"><input type="checkbox"' + (x.hide ? '' : ' checked') + ' onchange="tmPlanSave({hide:!this.checked})"> 自習室に下の名前と教科を出す</label>' +
+'<label class="tm-opt"><input type="checkbox"' + (x.mute ? '' : ' checked') + ' onchange="tmPlanSave({mute:!this.checked})"> だれかが自習室に入ったら知らせてもらう</label>');
+}
+function tmPlanDay(i) { tmp.on[i] = !tmp.on[i]; tmPlanPaint(); }
+function tmPlanAdd() {
+var ds = Object.keys(tmp.on).filter(function (i) { return tmp.on[i]; }), days = {};
+if (!ds.length) { toast('曜日をえらんでください'); return; }
+if (!tmp.s || !tmp.e || tmp.e <= tmp.s) { toast('終わりの時刻を、始まりよりあとにしてください'); return; }
+ds.forEach(function (i) { var d = tm.data.plan.days[i]; days[i] = (d ? d + '、' : '') + tmp.s + '-' + tmp.e; });
+tmPlanSave({ days: days });
+}
+function tmPlanDel(i, j) {
+var a = tm.data.plan.days[i].split('、'), days = {};
+a.splice(j, 1); days[i] = a.join('、');
+tmPlanSave({ days: days });
+}
+function tmPlanSave(x) {
+if (tm.busy) return;
+tm.busy = true;
+var who = whoNow();
+call('timer', Object.assign({ token: state.token, op: 'plan' }, x), function (r) {
+tm.busy = false;
+if (who !== whoNow()) return;
+if (!r || !r.ok) { toast((r && r.error) || '保存できませんでした'); tmPlanPaint(); return; }
+tmp.on = {}; tmGot(r);
+if (document.getElementById('pl-lb')) tmPlanPaint();
+toast('保存しました');
+}, function () { tm.busy = false; toast('つうしんできませんでした'); });
+}
+var srm = { d: null, loading: false, edit: {}, pick: {}, on: {}, text: '', err: '', saving: false };
+function srLoad() {
+if (srm.loading) return;
+srm.loading = true; srm.err = '';
+call('studyRoom', { token: state.token, op: 'list' }, function (r) {
+srm.loading = false;
+if (r && r.ok) srm.d = r; else srm.err = (r && r.error) || '読み込めませんでした';
+if (adm.tab === 'room') renderAdmin();
+}, function () { srm.loading = false; srm.err = '通信できませんでした'; if (adm.tab === 'room') renderAdmin(); });
+}
+function srVal(s, i) { var k = s.login + '|' + i; return k in srm.edit ? srm.edit[k] : s.days[i]; }
+function srHtml() {
+if (!srm.d) { if (!srm.loading && !srm.err) setTimeout(srLoad, 0); return '<div class="card pl-card">' + (srm.err ? esc(srm.err) + '<button class="pl-btn sub" onclick="srLoad()">もう一度</button>' : '読み込んでいます…') + '</div>'; }
+var L = srm.d.students, W = '月火水木金土日', live = L.filter(function (s) { return s.live; });
+var h = '<div class="card pl-card"><div class="pl-ttl">👥 いま自習室にいる生徒<small><button class="sr-re" onclick="srLoad()">↻ 最新にする</button></small></div>' +
+(live.length ? '<div class="tm-room">' + live.map(function (s) { return '<div class="tm-p"><b>' + esc(s.name) + '</b><span>' + esc(s.live.sub) + '</span><em>' + (s.live.min ? tmH(s.live.min) : '始めたところ') + '</em></div>'; }).join('') + '</div>' : '<div class="pl-note">いまはいません</div>') + '</div>';
+h += '<div class="card pl-card"><div class="pl-ttl">🕒 家で勉強する時間</div><div class="pl-note">マスに「19:00-20:30」「21時〜22時半」のように書きます。2つあるときは「、」で区切ります。時間になると本人の端末に知らせます（🔕 は通知を登録していない生徒）。</div>' +
+'<div class="sr-bulk"><b>まとめて入れる</b>：左の □ で生徒をえらび、' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<button class="' + (srm.on[i] ? 'on' : '') + '" onclick="srDay(' + i + ')">' + W.charAt(i) + '</button>'; }).join('') +
+'<input id="sr-t" value="' + plAttr(srm.text) + '" placeholder="19:00-20:30" oninput="srm.text=this.value"><button class="go" onclick="srBulk()">入れる</button></div>' +
+'<div class="sr-wrap"><table class="sr"><tr><th><input type="checkbox" onchange="srAll(this.checked)"' + (L.length && L.every(function (s) { return srm.pick[s.login]; }) ? ' checked' : '') + '></th><th>生徒</th>' + W.split('').map(function (c, i) { return '<th' + (i === srm.d.dow ? ' class="now"' : '') + '>' + c + '</th>'; }).join('') + '<th>今週<br><small>記録／予定</small></th></tr>' +
+['高校', '中学'].map(function (g) { return L.filter(function (s) { return s.stage === g; }).map(function (s) {
+return '<tr><td><input type="checkbox" onchange="srm.pick[' + plArg(s.login) + ']=this.checked"' + (srm.pick[s.login] ? ' checked' : '') + '></td><td class="nm">' + esc(s.name) + '<small>' + esc(s.grade) + (s.push ? '' : ' 🔕') + '</small></td>' +
+[0, 1, 2, 3, 4, 5, 6].map(function (i) { var k = s.login + '|' + i;
+return '<td><textarea rows="2" id="sr-' + plAttr(k) + '" class="' + (k in srm.edit ? 'ed' : '') + '" oninput="srEdit(this,' + plArg(k) + ')">' + esc(srVal(s, i)) + '</textarea></td>'; }).join('') +
+'<td class="wk"><b>' + tmH(s.week) + '</b><br>' + (s.planMin ? '／' + tmH(s.planMin) : '予定なし') + (s.away ? '<br><small>離れた' + s.away + '回</small>' : '') + '</td></tr>'; }).join(''); }).join('') + '</table></div>' +
+(srm.err ? '<div class="pl-note" style="color:#C62828">' + esc(srm.err) + '</div>' : '') +
+'<button class="pl-btn go" id="sr-save" onclick="srSave()">' + srLabel() + '</button></div>';
+return h;
+}
+function srLabel() { var n = Object.keys(srm.edit).length; return srm.saving ? '保存しています…' : n ? n + 'マスの変更を保存する' : '変更はありません'; }
+function srEdit(el, k) { srm.edit[k] = el.value; el.className = 'ed'; var b = document.getElementById('sr-save'); if (b) b.textContent = srLabel(); }
+function srDay(i) { srm.on[i] = !srm.on[i]; renderAdmin(); }
+function srAll(v) { srm.d.students.forEach(function (s) { srm.pick[s.login] = v; }); renderAdmin(); }
+function srBulk() {
+var ds = Object.keys(srm.on).filter(function (i) { return srm.on[i]; }), ss = srm.d.students.filter(function (s) { return srm.pick[s.login]; });
+if (!ds.length || !ss.length) { toast('生徒と曜日をえらんでください'); return; }
+if (!srm.text && !confirm('時間が空です。えらんだマスを空にしますか？')) return;
+ss.forEach(function (s) { ds.forEach(function (i) { srm.edit[s.login + '|' + i] = srm.text; }); });
+renderAdmin(); toast(ss.length * ds.length + 'マスに入れました。下の「保存する」を押してください');
+}
+function srSave() {
+var by = {}, ks = Object.keys(srm.edit), sent = {};
+if (!ks.length || srm.saving) return;
+ks.forEach(function (k) { var p = k.lastIndexOf('|'), l = k.slice(0, p); (by[l] = by[l] || {})[k.slice(p + 1)] = sent[k] = srm.edit[k]; });
+srm.saving = true; srm.err = ''; renderAdmin();
+call('studyRoom', { token: state.token, op: 'save', rows: Object.keys(by).map(function (l) { return { login: l, days: by[l] }; }) }, function (r) {
+srm.saving = false;
+if (r && r.ok) { srm.d = r; Object.keys(sent).forEach(function (k) { if (srm.edit[k] === sent[k]) delete srm.edit[k]; }); toast('保存しました'); }
+else srm.err = (r && r.error) || '保存できませんでした';
+if (adm.tab === 'room') renderAdmin();
+}, function () { srm.saving = false; srm.err = '通信できませんでした。もう一度押してください'; if (adm.tab === 'room') renderAdmin(); });
 }
 function tplFind(id) {
 var tk = state.data.teiki || {}, hit = null;
@@ -13669,7 +13930,7 @@ var act = document.activeElement;
 var keep = act && act.id
 ? { id: act.id, s: act.selectionStart, e: act.selectionEnd, v: act.value } : null;
 var bar = '<div class="tabbar">' +
-[['students', '生徒'], ['inbox', '🔔 通知'], ['rp', '📝 報告書'], ['qa', '❓ 質問'], ['tensaku', '添削'], ['teiki', 'テスト日程'],
+[['students', '生徒'], ['inbox', '🔔 通知'], ['rp', '📝 報告書'], ['qa', '❓ 質問'], ['room', '🕒 自習室'], ['tensaku', '添削'], ['teiki', 'テスト日程'],
 ['kpack', '過去問を配る'], ['wquiz', '確認テスト'], ['gmap', '🎯 ロードマップ'], ['shitei', '🎓 指定校'], ['erep', '📄 受験レポート']].map(function (t) {
 return '<button class="tabbtn' + (adm.tab === t[0] ? ' on' : '') +
 '" onclick="admTab(\'' + t[0] + '\')">' + t[1] + '</button>';
@@ -13685,6 +13946,7 @@ bar + admSetupWarn() + (adm.tab === 'students' ? (adm.kt ? (adm.oya ? admOya() :
 : adm.tab === 'shitei' ? admShitei()
 : adm.tab === 'erep' ? admExamReports()
 : adm.tab === 'qa' ? admQa()
+: adm.tab === 'room' ? plusUI('srHtml')
 : admTeiki());
 if (keep) {
 var back = document.getElementById(keep.id);
