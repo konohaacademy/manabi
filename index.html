@@ -170,7 +170,8 @@ window.addEventListener('message', function (e) {
     try { if (!e.source || e.source.top !== window) return; } catch (x) { return; }
   }
   var d = e.data || {};
-  if (d.jp === 'apiDown') { toGas(); return; }
+  if (d.jp === 'hold') { hold = !!d.on; return; }      // 授業の録音中は、この枠を読み込み直さない
+  if (d.jp === 'apiDown') { if (!hold) toGas(); return; }
   if (d.jp === 'hello') {
     hello = true;
     document.getElementById('slow').style.display = 'none';
@@ -490,11 +491,11 @@ function toGas() {
 }
 openApp(false);
 // 新しい画面が届いていたら、しばらく離れて戻ってきたときに入れ替える（操作の途中では替えない）
-var newer = false, hiddenAt = 0;
+var newer = false, hiddenAt = 0, hold = false;
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.mt === 'newer') newer = true; });
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-  if (!newer || pr || Date.now() - hiddenAt < 10 * 60000) return;
+  if (!newer || pr || hold || Date.now() - hiddenAt < 10 * 60000) return;
   newer = false;
   location.reload();
 });

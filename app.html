@@ -12731,6 +12731,412 @@ return { records: n, list: list };
 }
 </script>
 <style>
+.rc-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0 4px; background: #FAFBFC; }
+.rc-h { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; flex-wrap: wrap; }
+.rc-h button, .rc-b button, .rc-b label.btn { font: inherit; font-size: 13px; font-weight: 700; padding: 9px 14px; border-radius: 10px; border: 1px solid #C5CAE9; background: #fff; color: #1A237E; cursor: pointer; display: inline-block; margin: 0; }
+.rc-b { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.rc-b button.rec { background: #C62828; border-color: #C62828; color: #fff; }
+.rc-b button.main { background: #1A237E; border-color: #1A237E; color: #fff; }
+.rc-b button:disabled { opacity: .5; }
+.rc-ln { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 13px; line-height: 1.6; }
+.rc-ln .s { font-weight: 800; } .rc-ln .s.ok { color: #1B7F3B; } .rc-ln .s.ng { color: #C62828; } .rc-ln .s.go { color: #B45309; }
+.rc-ln .s.go::after { content: '…'; }
+.rc-sum { border-left: 3px solid #C5CAE9; padding: 4px 10px; margin: 6px 0; white-space: pre-wrap; font-size: 13px; background: #fff; }
+.rc-sum button { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 8px; border: 1px solid #C5CAE9; background: #fff; color: #1A237E; cursor: pointer; }
+.rc-text { max-height: 260px; overflow: auto; white-space: pre-wrap; font-size: 12px; line-height: 1.7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
+.rc-ph { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.rc-ph span { position: relative; } .rc-ph img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.rc-ph button { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; cursor: pointer; padding: 0; }
+.rc-line { white-space: pre-wrap; word-break: break-all; font-size: 13px; background: #E8F5E9; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+#rc-pill { position: fixed; right: 12px; bottom: 14px; z-index: 900; display: flex; align-items: center; gap: 8px; background: #212121; color: #fff; border-radius: 24px; padding: 8px 10px 8px 14px; font-size: 13px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.3); max-width: calc(100vw - 24px); box-sizing: border-box; }
+#rc-pill i { width: 10px; height: 10px; border-radius: 50%; background: #FF5252; flex: 0 0 auto; }
+#rc-pill.warn { background: #B71C1C; }
+#rc-pill .t { font-variant-numeric: tabular-nums; }
+#rc-pill .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rc-pill button { font: inherit; font-size: 13px; border: 0; border-radius: 16px; padding: 7px 14px; background: #fff; color: #B71C1C; cursor: pointer; flex: 0 0 auto; }
+</style>
+<script>
+var RC_SEG_SEC = 180, RC_SLICE = 4 * 1024 * 1024, RC_FILE_MAX = 400 * 1024 * 1024;
+var rc = { on: false, busy: false, name: '', rec: '', n: 0, at: 0, stream: null, mr: null, seg: 0, tick: 0, ac: null, an: null,
+quietAt: 0, warn: '', left: 0, sending: false, sendErr: '', lock: null };
+var rcText = {}, rcOpen = {}, rcPollT = 0, rcPhBusy = '';
+function rcDb(fn) {
+return new Promise(function (ok, ng) {
+var q = indexedDB.open('mt-rec', 1);
+q.onupgradeneeded = function () { q.result.createObjectStore('p'); q.result.createObjectStore('r'); };
+q.onerror = function () { ng(q.error); };
+q.onsuccess = function () {
+var db = q.result, tx, out;
+try { tx = db.transaction(['p', 'r'], 'readwrite'); out = fn(tx.objectStore('p'), tx.objectStore('r')); } catch (e) { db.close(); ng(e); return; }
+tx.oncomplete = function () { db.close(); ok(out && 'result' in out ? out.result : out); };
+tx.onerror = tx.onabort = function () { db.close(); ng(tx.error); };
+};
+});
+}
+function rcPKey(rec, n) { return rec + '|' + ('00' + n).slice(-3); }
+function rcApi(o, ok, ng) {
+o.action = 'reportRec'; o.token = state.token;
+google.script.run.withSuccessHandler(ok).withFailureHandler(ng || function () {}).apiCall(o);
+}
+function rcB64(blob) {
+return new Promise(function (ok, ng) {
+var f = new FileReader();
+f.onload = function () { ok(String(f.result)); };
+f.onerror = function () { ng(f.error); };
+f.readAsDataURL(blob);
+});
+}
+function rcPump() {
+if (rc.sending || !window.indexedDB || !state.token || !(adm && adm.home !== undefined)) return;
+rc.sending = true;
+var again = 0;
+rcDb(function (p) { return p.getAllKeys(); }).then(function (keys) {
+rc.left = keys.length;
+if (!keys.length) return rcEnds();
+return rcDb(function (p) { return p.get(keys[0]); }).then(function (x) {
+if (!x) return rcDb(function (p) { p.delete(keys[0]); }).then(function () { again = 1; });
+return rcB64(x.blob).then(function (data) {
+return new Promise(function (done) {
+rcApi({ op: 'part', rec: x.rec, n: x.n, sec: x.sec, mime: x.blob.type.split(';')[0], data: data }, function (r) {
+if (r && (r.ok || r.gone)) {
+rc.sendErr = r.gone ? '消した録音のぶんは送りませんでした' : '';
+rcDb(function (p) { p.delete(keys[0]); }).then(function () { again = 1; done(); }, done);
+} else { rc.sendErr = (r && r.error) || '送れませんでした'; again = 20000; done(); }
+}, function () { rc.sendErr = '電波がつながりません。つながったら続きを送ります'; again = 20000; done(); });
+});
+});
+});
+}).catch(function (e) { console.error(e); again = 0; }).then(function () {
+rc.sending = false;
+rcPaint();
+if (again) setTimeout(rcPump, again);
+});
+}
+function rcEnds() {
+return rcDb(function (p, r) { return r.getAll(); }).then(function (list) {
+return (list || []).filter(function (x) { return x.ended || (x.rec !== rc.rec && Date.now() - (x.seen || 0) > 600000); }).reduce(function (q, x) {
+return q.then(function () {
+return new Promise(function (done) {
+rcApi(x.kind === 'bytes' && !x.ended ? { op: 'del', rec: x.rec } : { op: 'end', rec: x.rec, parts: x.kind === 'bytes' ? x.total : 0, sec: x.sec || 0 }, function (r) {
+if (r && (r.ok || r.gone)) { rcDb(function (p, s) { s.delete(x.rec); }).then(done, done); rcPoll(true); }
+else { rc.sendErr = (r && r.error) || ''; setTimeout(rcPump, 20000); done(); }
+}, function () { setTimeout(rcPump, 20000); done(); });
+});
+});
+}, Promise.resolve());
+});
+}
+function rcMime() {
+var t = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'];
+for (var i = 0; i < t.length; i++) try { if (MediaRecorder.isTypeSupported(t[i])) return t[i]; } catch (e) {}
+return '';
+}
+function rcStart() {
+var E = adm.rp && adm.rp.ed;
+if (rc.on || rc.busy || !E || E.loading) return;
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder || !window.indexedDB) {
+toast('この画面では録音できません。「録音ファイルを入れる」を使ってください'); return;
+}
+rc.busy = true;
+renderAdmin();
+navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (st) {
+rcApi({ op: 'start', id: E.report.id || '', name: E.report.name, date: E.f.date, kind: 'seg' }, function (r) {
+rc.busy = false;
+if (!r || !r.ok) { rcMicOff(st); toast((r && r.error) || '録音を始められませんでした'); renderAdmin(); return; }
+rcTook(E, r);
+rc.on = true; rc.name = E.report.name; rc.rec = r.rec; rc.n = 0; rc.at = Date.now(); rc.stream = st; rc.warn = ''; rc.quietAt = Date.now();
+rcDb(function (p, s) { s.put({ rec: r.rec, kind: 'seg', seen: Date.now() }, r.rec); }).catch(function () {});
+st.getAudioTracks().forEach(function (t) { t.onended = function () { if (rc.on) { rcStop(); alert('マイクが切れたので、録音を止めました。そこまでのぶんは残っています。'); } }; });
+try {
+rc.ac = new (window.AudioContext || window.webkitAudioContext)();
+rc.an = rc.ac.createAnalyser(); rc.an.fftSize = 512;
+rc.ac.createMediaStreamSource(st).connect(rc.an);
+} catch (e) { rc.an = null; }
+if (!rcSeg()) { rcStop(); return; }
+rc.tick = setInterval(rcTick, 1000);
+rcHold(true); rcWake(); rcPaint(); renderAdmin();
+}, function () { rc.busy = false; rcMicOff(st); toast('通信できませんでした。もう一度押してください'); renderAdmin(); });
+}, function (e) {
+rc.busy = false; renderAdmin();
+alert(e && e.name === 'NotAllowedError' ? 'マイクが許可されていません。\nアドレス欄の左のマークから、マイクを「許可」にしてください。' : 'マイクを使えませんでした（' + ((e && e.name) || '') + '）');
+});
+}
+function rcMicOff(st) { try { st.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); } catch (e) {} }
+function rcSeg() {
+var old = rc.mr, mime = rcMime(), mr, buf = [], n = rc.n, rec = rc.rec, from = rc.at;
+try { mr = new MediaRecorder(rc.stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : {}); }
+catch (e) { toast('録音を始められませんでした'); return false; }
+mr.ondataavailable = function (e) { if (e.data && e.data.size) buf.push(e.data); };
+mr.onerror = function () { rc.warn = '録音でエラーが起きました。止めて、もう一度始めてください'; rcPaint(); };
+mr.onstop = function () {
+var sec = Math.round((Date.now() - from) / 1000);
+var b = new Blob(buf, { type: (mr.mimeType || mime || 'audio/webm').split(';')[0] });
+if (b.size) rcKeep(rec, n, b, sec); else { rcOut[rec]--; rcClose(rec); }
+};
+mr.start(5000);
+rcOut[rec] = (rcOut[rec] || 0) + 1;
+rc.mr = mr; rc.n = n + 1; rc.seg = Date.now();
+if (old && old.state !== 'inactive') try { old.stop(); } catch (e) {}
+return true;
+}
+var rcEnding = {}, rcOut = {};
+function rcKeep(rec, n, blob, sec) {
+rcDb(function (p, s) {
+p.put({ rec: rec, n: n, blob: blob, sec: sec }, rcPKey(rec, n));
+s.put({ rec: rec, kind: 'seg', sec: sec, seen: Date.now() }, rec);
+}).then(function () { rcOut[rec]--; rcClose(rec); rcPump(); }, function (e) {
+console.error(e); rcOut[rec]--; rcClose(rec);
+rc.warn = '端末に音声を置けませんでした（空き容量を確かめてください）'; rcPaint();
+});
+}
+function rcClose(rec) {
+var e = rcEnding[rec];
+if (!e || rcOut[rec] > 0) return;
+Promise.resolve().then(function () {
+return rcDb(function (p, s) { s.put({ rec: rec, kind: e.kind, ended: true, total: e.total, sec: e.sec, seen: Date.now() }, rec); });
+}).then(function () { delete rcEnding[rec]; rcPump(); });
+}
+function rcStop() {
+if (!rc.on) return;
+var sec = Math.round((Date.now() - rc.at) / 1000), mr = rc.mr;
+rc.on = false;
+clearInterval(rc.tick);
+rcEnding[rc.rec] = { kind: 'seg', total: rc.n, sec: sec };
+if (mr && mr.state !== 'inactive') try { mr.stop(); } catch (e) {}
+rcMicOff(rc.stream);
+if (rc.ac) try { rc.ac.close(); } catch (e) {}
+if (rc.lock) try { rc.lock.release(); } catch (e) {}
+rc.stream = rc.mr = rc.ac = rc.an = rc.lock = null;
+rc.warn = ''; rc.left++;
+rcHold(false); rcPaint();
+toast('録音を止めました。文字起こしと要約は自動で進みます');
+if (adm.tab === 'rp' && !state.as) renderAdmin();
+}
+function rcStopAsk() { if (confirm(rc.name + 'さんの録音を止めますか？')) rcStop(); }
+function rcTick() {
+if (!rc.on) return;
+if (Date.now() - rc.seg >= RC_SEG_SEC * 1000) rcSeg();
+if (rc.an) {
+var a = new Uint8Array(rc.an.fftSize), m = 0;
+rc.an.getByteTimeDomainData(a);
+for (var i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - 128));
+if (m > 2) rc.quietAt = Date.now();
+if (rc.ac && rc.ac.state === 'suspended') { rc.quietAt = Date.now(); try { rc.ac.resume(); } catch (e) {} }
+var quiet = Date.now() - rc.quietAt > 60000;
+if (quiet && !rc.warn) rc.warn = '音が入っていないようです。マイクを確かめてください';
+else if (!quiet && /音が入って/.test(rc.warn)) rc.warn = '';
+}
+rcPaint();
+}
+function rcHold(on) { try { if (window.top !== window.self) window.top.postMessage({ jp: 'hold', on: !!on }, location.origin); } catch (e) {} }
+function rcWake() {
+if (!rc.on || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+navigator.wakeLock.request('screen').then(function (l) { if (rc.on) rc.lock = l; else l.release(); }, function () {});
+}
+document.addEventListener('visibilitychange', rcWake);
+window.addEventListener('beforeunload', function (e) { if (rc.on) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('online', function () { rcPump(); });
+function rcClock(sec) { var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); }
+function rcPaint() {
+var el = document.getElementById('rc-pill');
+var up = !rc.on && rc.left > 0;
+if (!rc.on && !up) { if (el) el.remove(); return; }
+if (!el) { el = document.createElement('div'); el.id = 'rc-pill'; document.body.appendChild(el); }
+el.className = rc.warn || (up && rc.sendErr) ? 'warn' : '';
+var want = rc.on ? 'on' : 'up';
+if (el.getAttribute('data-k') !== want) {
+el.setAttribute('data-k', want);
+el.innerHTML = rc.on ? '<i></i><span class="t"></span><span class="n"></span><button onclick="rcStopAsk()">止める</button>' : '<span class="n"></span>';
+}
+if (rc.on) {
+el.querySelector('.t').textContent = rcClock(Math.round((Date.now() - rc.at) / 1000));
+el.querySelector('.n').textContent = rc.warn || rc.name;
+} else el.querySelector('.n').textContent = rc.sendErr || '録音を送っています（のこり' + rc.left + '）。この画面を閉じないでください';
+}
+function rcFile(input) {
+var E = adm.rp && adm.rp.ed, f = input.files && input.files[0];
+input.value = '';
+if (!f || !E || rc.busy) return;
+if (f.size > RC_FILE_MAX) { toast('ファイルが大きすぎます（400MBまで）'); return; }
+rc.busy = true; renderAdmin();
+rcApi({ op: 'start', id: E.report.id || '', name: E.report.name, date: E.f.date, kind: 'bytes' }, function (r) {
+rc.busy = false;
+if (!r || !r.ok) { toast((r && r.error) || '入れられませんでした'); renderAdmin(); return; }
+rcTook(E, r);
+var total = Math.ceil(f.size / RC_SLICE), i = 0;
+var next = function () {
+if (i >= total) { rcEnding[r.rec] = { kind: 'bytes', total: total, sec: 0 }; rcClose(r.rec); toast('録音ファイルを送っています'); renderAdmin(); return; }
+var n = i++;
+rcDb(function (p) { p.put({ rec: r.rec, n: n, blob: f.slice(n * RC_SLICE, (n + 1) * RC_SLICE, f.type || 'audio/mp4'), sec: 0 }, rcPKey(r.rec, n)); })
+.then(next, function (e) { console.error(e); toast('端末の空きが足りず、入れられませんでした'); });
+};
+rcDb(function (p, s) { s.put({ rec: r.rec, kind: 'bytes', total: total, seen: Date.now() }, r.rec); }).then(next, next);
+}, function () { rc.busy = false; toast('通信できませんでした'); renderAdmin(); });
+}
+function rcTook(E, r) {
+if (r.id && !E.report.id) { E.report.id = r.id; adm.rp.data = null; }
+rcPoll(true);
+}
+var RC_KEYS = { body: '📖 授業の内容', hw: '✏️ 宿題', next: '➡️ 次回', parent: '👪 保護者の方へ', memo: '🔒 メモ（講師だけ）' };
+function rcBox(E) {
+var here = rc.on && (E.recs || []).some(function (x) { return x.id === rc.rec; });
+var pub = E.report.state === '公開';
+var h = '<div class="rc-box"><div class="rc-h">🎙 授業の録音</div><div class="rc-b">' +
+(rc.on ? (here || rc.name === E.report.name ? '<button class="rec" onclick="rcStopAsk()">■ 録音を止める</button>'
+: '<button disabled>' + esc(rc.name) + 'さんを録音中</button>')
+: '<button class="rec" onclick="rcStart()"' + (rc.busy ? ' disabled' : '') + '>● 録音を始める</button>') +
+'<label class="btn">録音ファイルを入れる<input type="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav" style="display:none" onchange="rcFile(this)"></label></div>' +
+(!(E.recs || []).length && !rc.on ? '<div class="rp-note">終わったら自動で文字にして要約し、下の空いている欄に入れます。' +
+(/iPhone|iPad|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 ? '<b>iPhone・iPad は、ほかのアプリに移るか画面を消すと録音が止まります。</b>' : 'ほかのタブやアプリを使っていても録り続けます（Mac を閉じると止まります）。') + '</div>' : '');
+(E.recs || []).forEach(function (x) { h += rcRow(E, x, pub); });
+return h + '</div>';
+}
+function rcRow(E, x, pub) {
+var live = rc.on && x.id === rc.rec;
+var cls = x.state === '要約できた' ? 'ok' : x.state === '失敗' ? 'ng' : 'go';
+var h = '<div class="rc-ln"><span class="s ' + cls + '">' + esc(live ? '録音中' : x.state === '録音中' ? '送っています' : x.state) + '</span>' +
+(x.sec ? '　' + Math.max(1, Math.round(x.sec / 60)) + '分' : '') + (x.note ? '<div class="rp-note">' + esc(x.note) + '</div>' : '');
+if (!live) {
+h += '<div class="rc-b">' + (x.hasText ? '<button onclick="rcShow(\'' + esc(x.id) + '\')">' + (rcOpen[x.id] ? '文字起こしを閉じる' : '文字起こしを読む') + '</button>' : '') +
+(x.parts || x.hasText ? '<button onclick="rcRedo(\'' + esc(x.id) + '\')">' + (x.hasText ? '要約をやり直す' : '文字起こしをやり直す') + '</button>' : '') +
+'<button onclick="rcDel(\'' + esc(x.id) + '\')">録音を消す</button></div>';
+}
+if (rcOpen[x.id]) h += '<div class="rc-text">' + (rcText[x.id] ? esc(rcText[x.id]) : '読み込んでいます…') + '</div>';
+if (x.sum && !pub) Object.keys(RC_KEYS).forEach(function (k) {
+var t = String(x.sum[k] || '').trim();
+if (!t || String(E.f[k] || '').indexOf(t) >= 0) return;
+h += '<div class="rc-sum"><b>' + RC_KEYS[k] + '</b> <button onclick="rcPut(\'' + esc(x.id) + '\',\'' + k + '\')">この文を入れる</button>\n' + esc(t) + '</div>';
+});
+return h + '</div>';
+}
+function rcFind(id) { var E = adm.rp && adm.rp.ed; return E && (E.recs || []).filter(function (x) { return x.id === id; })[0]; }
+function rcPut(id, k) {
+var E = adm.rp.ed, x = rcFind(id);
+if (!x) return;
+var a = String(E.f[k] || '').trim();
+E.f[k] = (a ? a + '\n\n' : '') + x.sum[k];
+renderAdmin();
+}
+function rcShow(id) {
+rcOpen[id] = !rcOpen[id];
+if (rcOpen[id] && !rcText[id]) rcApi({ op: 'text', rec: id }, function (r) { rcText[id] = r && r.ok ? r.text : ((r && r.error) || '読めませんでした'); renderAdmin(); });
+renderAdmin();
+}
+function rcRedo(id) {
+var x = rcFind(id);
+if (x) { x.state = x.hasText ? '要約待ち' : '文字起こし待ち'; x.note = ''; renderAdmin(); }
+rcApi({ op: 'redo', rec: id }, function (r) { if (!r || !r.ok) toast((r && r.error) || 'やり直せませんでした'); rcPoll(true); }, function () { rcPoll(true); });
+}
+function rcDel(id) {
+if (!confirm('この録音の音声と文字起こしを消します（報告書に入れた文は残ります）。よろしいですか？')) return;
+rcApi({ op: 'del', rec: id }, function (r) {
+if (!r || !r.ok) { toast((r && r.error) || '消せませんでした'); return; }
+var E = adm.rp && adm.rp.ed;
+if (E) E.recs = (E.recs || []).filter(function (x) { return x.id !== id; });
+delete rcText[id]; delete rcOpen[id];
+toast('録音を消しました'); renderAdmin();
+});
+}
+function rcPoll(now) {
+clearTimeout(rcPollT);
+var E = adm.rp && adm.rp.ed;
+if (!E || E.loading || !E.report.id) return;
+var run = function () {
+E = adm.rp && adm.rp.ed;
+if (!E || E.loading || !E.report.id || adm.tab !== 'rp') return;
+var id = E.report.id;
+rcApi({ op: 'state', id: id }, function (r) {
+var C = adm.rp && adm.rp.ed;
+if (!C || C !== E || C.report.id !== id || !r || !r.ok) { if (C === E) rcPoll(); return; }
+var before = JSON.stringify([C.recs, C.f]);
+C.recs = r.recs;
+rcMerge(C, r);
+if (JSON.stringify([C.recs, C.f]) !== before && !state.as) renderAdmin();
+rcPoll();
+}, function () { rcPoll(); });
+};
+if (now) { run(); return; }
+var wait = (E.recs || []).some(function (x) { return x.state !== '要約できた' && x.state !== '失敗'; }) || rc.on;
+if (wait) rcPollT = setTimeout(run, 20000);
+}
+function rcMerge(E, r) {
+if (!r.f || !(r.upAt > (E.report.upAt || 0) + 500)) return;
+var base = {};
+try { base = JSON.parse(E.saved || '{}'); } catch (e) {}
+Object.keys(r.f).forEach(function (k) {
+if (String(E.f[k] || '') === String(base[k] || '')) E.f[k] = r.f[k];
+base[k] = r.f[k];
+});
+E.saved = JSON.stringify(Object.assign({}, E.f, base));
+E.report.upAt = r.upAt;
+}
+function rcPhotoBox(E) {
+var l = E.report.cls || [];
+return '<div class="rc-box"><div class="rc-h">📷 授業の写真 <span class="rp-note" style="margin:0">（先生が授業中に撮ったもの。自習の写真は下に自動で並びます）</span></div>' +
+(l.length ? '<div class="rc-ph">' + l.map(function (p) {
+return '<span><a href="' + esc(p.view) + '" target="_blank" rel="noopener"><img src="' + esc(p.thumb) + '" alt=""></a><button title="外す" onclick="rcPhotoDel(\'' + esc(p.id) + '\')">✕</button></span>';
+}).join('') + '</div>' : '') +
+'<div class="rc-b"><label class="btn">' + (rcPhBusy ? esc(rcPhBusy) : '写真を足す') + '<input type="file" accept="image/*" multiple style="display:none"' + (rcPhBusy ? ' disabled' : '') + ' onchange="rcPhotoAdd(this)"></label></div></div>';
+}
+function rcPhotoAdd(input) {
+var E = adm.rp && adm.rp.ed, fs = [].slice.call(input.files || []), i = 0, bad = 0;
+if (!E || !fs.length || rcPhBusy) return;
+var show = function () { if (adm.rp.ed === E && adm.tab === 'rp') renderAdmin(); };
+var next = function () {
+if (i >= fs.length) { rcPhBusy = ''; toast(bad ? bad + '枚は送れませんでした' : '写真を足しました'); show(); return; }
+var f = fs[i++];
+rcPhBusy = '送っています ' + i + '/' + fs.length; show();
+phShrink(f, function (data) {
+if (!data) { bad++; next(); return; }
+rcApi({ op: 'photo', id: E.report.id || '', name: E.report.name, date: E.f.date, data: data }, function (r) {
+if (r && r.ok) { E.report.cls = r.cls; rcTook(E, r); } else { bad++; if (r && r.error) toast(r.error); }
+next();
+}, function () { bad++; next(); });
+});
+};
+next();
+}
+function rcPhotoDel(id) {
+var E = adm.rp && adm.rp.ed;
+if (!E || !confirm('この写真を報告書から外します。よろしいですか？')) return;
+rcApi({ op: 'photoDel', id: E.report.id, photo: id }, function (r) {
+if (!r || !r.ok) { toast((r && r.error) || '外せませんでした'); return; }
+E.report.cls = r.cls; renderAdmin();
+}, function () { toast('通信できませんでした'); });
+}
+function rpClsHtml(list) {
+return (list || []).length ? '<h3>📷 授業の写真（' + list.length + '枚）</h3><div class="rp-ph">' + list.map(function (p) {
+return '<a href="' + esc(p.view) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(p.thumb) + '" alt="授業の写真"></a>';
+}).join('') + '</div>' : '';
+}
+function rcLineBox(E) {
+if (E.report.state !== '公開') return '';
+if (!E.line && !E.lineBusy) {
+E.lineBusy = true;
+rcApi({ op: 'line', id: E.report.id }, function (r) {
+E.lineBusy = false; E.line = r && r.ok ? r : { error: (r && r.error) || 'URLを作れませんでした' };
+if (adm.rp.ed === E && adm.tab === 'rp') renderAdmin();
+}, function () { E.line = { error: '通信できませんでした。開き直してください' }; if (adm.rp.ed === E) renderAdmin(); });
+}
+var L = E.line;
+return '<div class="rc-box"><div class="rc-h">💬 保護者へ LINE で送る' + (E.report.line ? ' <span class="rp-note" style="margin:0">（' + esc(rpMDs(E.report.line)) + ' にコピーしました）</span>' : '') + '</div>' +
+(!L ? '<div class="rp-note">送る文を用意しています…</div>' : L.error ? '<div class="rp-note">' + esc(L.error) + '</div>' :
+'<div class="rc-line">' + esc(L.text) + '</div><div class="rc-b"><button class="main" onclick="rcLineCopy(this)">文とURLをコピー</button>' +
+'<a class="rc-open" href="' + esc(L.url) + '" target="_blank" rel="noopener" style="align-self:center;font-size:13px">保護者が見るページを確かめる</a></div>' +
+'<div class="rp-note">URLを知っていれば、ログインなしでこの回の報告書だけ見られます。「下書きに戻す」と見られなくなります。</div>') + '</div>';
+}
+function rcLineCopy(btn) {
+var E = adm.rp.ed;
+if (!E || !E.line || !E.line.text) return;
+var done = function () { toast('コピーしました。LINEに貼り付けてください'); };
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(E.line.text).then(done, function () { kpFallback(E.line.text, btn); });
+else kpFallback(E.line.text, btn);
+} catch (e) { kpFallback(E.line.text, btn); }
+rcApi({ op: 'line', id: E.report.id, mark: true }, function () { adm.rp.data = null; });
+}
+</script>
+<style>
 .adm-tabs { display: flex; gap: 6px; margin: 12px 0 4px; }
 .adm-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
 margin-bottom: 10px; overflow: hidden; }
@@ -13637,7 +14043,7 @@ var sec = function (title, text) {
 return String(text || '').trim() ? '<h3>' + title + '</h3><div class="rp-tx">' + esc(String(text).trim()) + '</div>' : '';
 };
 var h = '<div class="rp-doc">' + sec('📖 授業の内容', r.body) + sec('✏️ 宿題', r.hw) + sec('➡️ 次回', r.next) +
-sec('👪 保護者の方へ', r.parent);
+sec('👪 保護者の方へ', r.parent) + rpClsHtml(r.cls);
 var ph = r.photos;
 if (ph && (ph.list || []).length) {
 h += '<h3>📷 この期間に送った写真（' + ph.list.length + '枚・' + esc(rpMDs(ph.from)) + '〜' + esc(rpMDs(ph.to)) + '）</h3>' + rpPhotosHtml(ph);
@@ -13651,6 +14057,7 @@ var m = String(day || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
 return m ? Number(m[2]) + '/' + Number(m[3]) : '';
 }
 function loadRpAdmin() {
+rcPump();
 adm.rp.loading = true;
 call('reportAdmin', { token: state.token }, function (r) {
 adm.rp.loading = false;
@@ -13687,7 +14094,7 @@ if (!d.list.length) h += '<div class="empty">まだありません</div>';
 d.list.forEach(function (x, i) {
 h += '<div class="rp-li" onclick="admRpOpen(' + i + ')"><span class="d">' + esc(x.label) + '</span><span class="n">' + esc(x.name) + '</span>' +
 '<span class="x">' + esc(x.title || x.hw || x.body || '（まだ何も書いていません）') + '</span>' +
-'<span class="st' + (x.state === '公開' ? ' pub' : '') + '">' + (x.state === '公開' ? '届けた' : x.date > d.today ? '予定' : '下書き') + '</span></div>';
+'<span class="st' + (x.state === '公開' ? ' pub' : '') + '">' + (x.state === '公開' ? (x.line ? '届けた' : '届けた・LINEまだ') : x.date > d.today ? '予定' : '下書き') + '</span></div>';
 });
 return h + '</div>';
 }
@@ -13711,11 +14118,12 @@ if (!adm.rp.ed || !adm.rp.ed.loading) return;
 if (!r || !r.ok) { adm.rp.ed = null; toast((r && r.error) || '開けませんでした'); renderAdmin(); return; }
 var rep = r.report;
 adm.rp.ed = { report: rep, photos: r.photos, prev: r.prev, login: r.login, preError: r.preError || '',
-prevNext: r.prevNext || '', nextDate: r.nextDate || '', absent: r.absent || null,
+prevNext: r.prevNext || '', nextDate: r.nextDate || '', absent: r.absent || null, papers: r.papers || [], recs: rep.recs || [],
 f: { date: rep.date, title: rep.title || '', body: rep.body || '', hw: rep.hw || '', next: rep.next || '',
 parent: rep.parent || '', memo: rep.memo || '' } };
 adm.rp.ed.saved = JSON.stringify(adm.rp.ed.f);
 if (adm.tab === 'rp') renderAdmin();
+rcPoll();
 });
 }
 function admRpSet(k, v) { if (adm.rp.ed && adm.rp.ed.f) adm.rp.ed.f[k] = v; var c = document.getElementById('rp-c-' + k); if (c) c.textContent = String(v).length; }
@@ -13733,13 +14141,15 @@ var h = '<div class="card"><div class="rp-top"><b>' + esc(r.name) + '</b><span c
 '<span class="st' + (pub ? ' pub' : '') + '">' + (pub ? '届けました' : r.id ? '下書き' : 'まだ保存していません') + '</span></div>' +
 '<div class="rp-ed">' +
 (E.absent ? '<div class="rp-abs">🔁 この日は<b>休み（' + esc(E.absent.state) + '）</b>として記録しています。「🔁 振替」で直せます。</div>' : '') +
+rcLineBox(E) + rcBox(E) +
 (E.prevNext ? '<div class="rp-prevnext"><b>前回（' + esc(E.prev) + '）に決めた「次回」</b>\n' + esc(E.prevNext) + '</div>' : '') +
 '<label for="rp-f-date">授業日</label><input type="date" id="rp-f-date" value="' + esc(f.date) + '" onchange="admRpSet(\'date\',this.value)">' +
 '<label for="rp-f-title">題 <span>（なくてもよい。例：受験対策講座　三重ぜんけん模試第３回　英語・数学）</span></label>' +
 '<input type="text" id="rp-f-title" maxlength="' + (lim.title || 80) + '" value="' + esc(f.title) + '" oninput="admRpSet(\'title\',this.value)">' +
-area('body', '📖 授業の内容', '（Notion の議事録の要約をそのまま貼ってもかまいません）', true) +
+area('body', '📖 授業の内容', '（録音の要約がここに入ります。読んで直してください）', true) +
 area('hw', '✏️ 宿題', '') + area('next', '➡️ 次回', '') + area('parent', '👪 保護者の方へ', '（あれば）') +
 area('memo', '🔒 メモ（講師だけ）', '（生徒・保護者には出ません）') +
+rcPhotoBox(E) +
 '<div class="row">' +
 (pub ? '<button onclick="admRpSave(0)">直したので保存する</button><button class="no" onclick="admRpSave(-1)">下書きに戻す</button>'
 : '<button onclick="admRpSave(1)">📨 生徒と保護者に届ける</button><button class="no" onclick="admRpSave(0)">下書きで保存</button>') +
@@ -13879,11 +14289,13 @@ if (!E || E.busy) return;
 if (how === -1 && !confirm('下書きに戻すと、生徒と保護者の画面から消えます（届いた通知は取り消せません）。戻しますか？')) return;
 if (how === 1 && !confirm(E.report.name + 'さんと保護者の端末に届けます。よろしいですか？')) return;
 E.busy = true;
-var p = { token: state.token, id: E.report.id || '', name: E.report.name, publish: how === 1, unpublish: how === -1 };
+var p = { token: state.token, id: E.report.id || '', name: E.report.name, publish: how === 1, unpublish: how === -1, upAt: E.report.upAt || 0 };
 Object.keys(E.f).forEach(function (k) { p[k] = E.f[k]; });
 call('reportSave', p, function (r) {
 E.busy = false;
+if (r && r.stale) rcPoll(true);
 if (!r || !r.ok) { toast((r && r.error) || '保存できませんでした'); return; }
+E.report.upAt = r.upAt || 0;
 E.report.id = r.id; E.report.state = r.state; E.report.date = E.f.date;
 E.saved = JSON.stringify(E.f);
 adm.rp.data = null;
