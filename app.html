@@ -757,6 +757,20 @@ border: 1px solid #C5CAE9; background: #EEF0FA; color: var(--accent); font-weigh
 .klib-lv { display: flex; height: 22px; border-radius: 8px; overflow: hidden; font-size: 11px; font-weight: 700; color: #fff; }
 .klib-lv div { display: flex; align-items: center; justify-content: center; min-width: 4.2em; white-space: nowrap; }
 .klib-sec details { margin-top: 6px; }
+.kq-note { background: #FFF8E1; border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.7; }
+.kq-lab { margin-top: 8px; font-size: 12.5px; line-height: 1.9; }
+.kq-tag { display: inline-block; color: #fff; border-radius: 5px; padding: 0 7px; font-size: 11px; font-weight: 700; margin-right: 6px; line-height: 1.8; }
+.kq-ex { border-top: 1px solid #ECEFF1; padding: 8px 0 2px; }
+.kq-t { overflow-x: auto; margin: 6px 0 0; }
+.kq-t table { border-collapse: collapse; font-size: 11.5px; white-space: nowrap; width: 100%; }
+.kq-t th, .kq-t td { border: 1px solid #E0E0E0; padding: 3px 5px; text-align: center; }
+.kq-p { font-weight: 700; margin: 10px 0 2px; font-size: 13px; }
+.kq-i { border-top: 1px dashed #E0E0E0; padding: 7px 0; font-size: 12.5px; line-height: 1.7; }
+.kq-b { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.kq-b .tr { flex: 1; position: relative; height: 8px; background: #EEF0FA; border-radius: 4px; }
+.kq-b .tr i { position: absolute; top: 0; height: 8px; background: #E65100; border-radius: 4px; }
+.kq-b .v { flex: 0 0 5.6em; text-align: right; font-weight: 700; }
+.klib-sec .kq-s { font-size: 11.5px; color: var(--sub); line-height: 1.7; margin: 2px 0 0; }
 .klib-sec summary { font-size: 12px; color: var(--accent); cursor: pointer; font-weight: 700; }
 .klib-ex { font-size: 12px; color: #444; line-height: 1.7; padding: 4px 0 0 4px; }
 .klib-row { border-top: 1px solid #eee; padding: 6px 0; font-size: 12px; line-height: 1.6; }
@@ -4721,6 +4735,54 @@ return '<a class="skq-pdf" href="' + esc(m.url) + '" target="_blank" rel="noopen
 }
 return h + '</div>';
 }
+function klibKenkyuHtml(d, n) {
+if (!d || !(d.exams || []).length) return '';
+var P = function (s) { return esc(s); };
+var COL = { '落とせない': '#2E7D32', '差がつく': '#E65100', 'できれば取る': '#3949AB', '捨ててよい': '#78909C' };
+var h = '<div class="klib-sec"><h3>🔬 1問ずつの難しさ（どの問題で差がつくか）</h3>' +
+(d.state && d.state !== '公開' ? '<p style="color:#E65100;margin:0 0 6px">状態：' + P(d.state) + '（生徒には見えません）</p>' : '') +
+'<p style="margin:0 0 6px">' + P(d.intro) + '</p>' +
+'<div class="kq-note">⚠ ' + P(d.soten_note) + '</div>' +
+'<div class="kq-lab">' + (d.labels || []).map(function (l) {
+return '<div><span class="kq-tag" style="background:' + (COL[l.name] || '#555') + '">' + P(l.name) + '</span><b>' + l.n + '問</b>　' + P(l.note) + '</div>';
+}).join('') + '</div>';
+if ((d.up || []).length) {
+h += '<b style="display:block;margin-top:10px">ボーダーの人が合格平均まで上がるとき、増える点（1回あたり）</b>' +
+d.up.map(function (x) {
+return '<div class="klib-bar"><span class="nm">' + P(x.name) + '</span><span class="tr"><span class="fl" style="display:block;width:' +
+Math.round(x.v / d.up[0].v * 100) + '%"></span></span><span class="v">＋' + x.v.toFixed(1) + '問</span></div>';
+}).join('');
+}
+(d.trend || []).forEach(function (t, i) {
+if (!i) h += '<b style="display:block;margin-top:12px">📈 回ごとの変わり方</b><ul>';
+h += '<li>' + P(t) + '</li>';
+if (i === d.trend.length - 1) h += '</ul>';
+});
+h += '<b style="display:block;margin-top:12px">回ごとに見る（押すと1問ずつ開きます）</b>';
+d.exams.forEach(function (e) {
+var items = (d.items || []).filter(function (o) { return o.e === e.k; }), part = '';
+h += '<details class="kq-ex"><summary>' + P(e.y) + '　' + e.n + '問　' + P(e.hard) + '</summary>' +
+'<div class="kq-t"><table><tr><th></th>' + d.sou.map(function (s) { return '<th>' + P(s) + '</th>'; }).join('') + '</tr>' +
+e.parts.map(function (x) {
+return '<tr><td>〔' + P(x.part) + '〕' + x.n + '問</td>' + x.p.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
+}).join('') +
+'<tr><th>合計</th>' + e.p.map(function (v) { return '<th>' + v + '問</th>'; }).join('') + '</tr></table></div>' +
+'<p class="kq-s">表は、その層の人が正解すると予想した問題数（素点）。</p>' +
+items.map(function (o) {
+var t = '';
+if (o.q !== part) { part = o.q; t = '<div class="kq-p">〔' + P(part) + '〕</div>'; }
+return t + '<div class="kq-i"><div><span class="kq-tag" style="background:' + (COL[o.l] || '#555') + '">' + P(o.l) + '</span><b>(' + o.n + ') ' + P(o.k) + '</b>　' + P(o.t) + '</div>' +
+'<div class="kq-b"><span class="nm">ボーダー</span><span class="tr"><i style="left:' + o.g[0] + '%;width:' + Math.max(3, o.g[1] - o.g[0]) + '%"></i></span><span class="v">' + o.g[0] + '〜' + o.g[1] + '%</span></div>' +
+'<div class="kq-s">合格平均 約' + o.p[1] + '%・あと一歩 約' + o.p[3] + '%' + (o.d ? '　｜　要る知識：' + P(o.d) : '') + (o.w ? '<br>引っかけ：' + P(o.w) : '') +
+(o.r ? '<br><b>塾生の実際：' + o.r[1] + '人中' + o.r[0] + '人が正解</b>' : '') + '</div></div>';
+}).join('') + '</details>';
+});
+h += '<details><summary>この数字の出し方と、当たり具合</summary><ul>' + (d.how || []).map(function (x) { return '<li>' + P(x) + '</li>'; }).join('') + '</ul>' +
+((d.kai || []).length ? '<p><b>講師だけ：</b>1回分を隠して予想した結果（塾生1人の記録）<br>' + d.kai.map(function (x) {
+return P(x.exam.replace('_', ' ')) + '：予想 ' + x.pred + '%・実際 ' + x.real + '%（' + x.n + '問）';
+}).join('<br>') + '</p>' : '') + '</details>';
+return h + '</div>';
+}
 function klibHtml(r) {
 var h = '', P = function (s) { return esc(s); };
 var sec = function (title, body) { return '<div class="klib-sec"><h3>' + title + '</h3>' + body + '</div>'; };
@@ -4763,6 +4825,7 @@ h += sec('📊 難しさ（' + tot + (r.subject === '数学' ? '設問' : '問')
 (r.answers ? '<p style="margin:2px 0 0;color:var(--sub);font-size:12px">正解の番号の回数：' +
 ['1', '2', '3', '4'].map(function (k) { return k + '番 ' + (r.answers[k] || 0) + '回'; }).join('・') + '</p>' : ''));
 }
+h += klibKenkyuHtml(r.kenkyu, r.n);
 if ((r.freq || []).length) {
 var mx = Math.max.apply(null, r.freq.map(function (f) { return f.n; }));
 h += sec('🎯 ' + P(r.freqTitle), r.freq.map(function (f) {
